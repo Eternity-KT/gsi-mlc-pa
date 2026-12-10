@@ -1,0 +1,1195 @@
+%% 
+%% Copyright 2019-2024 Elsevier Ltd
+%% 
+%% This file is part of the 'CAS Bundle'.
+%% --------------------------------------
+%% 
+%% It may be distributed under the conditions of the LaTeX Project Public
+%% License, either version 1.3c of this license or (at your option) any
+%% later version.  The latest version of this license is in
+%%    http://www.latex-project.org/lppl.txt
+%% and version 1.3c or later is part of all distributions of LaTeX
+%% version 1999/12/01 or later.
+%% 
+%% The list of all files belonging to the 'CAS Bundle' is
+%% given in the file `manifest.txt'.
+%% 
+%% Template article for cas-sc documentclass for 
+%% double column output.
+
+\documentclass[a4paper]{cas-sc}
+
+% If the frontmatter runs over more than one page
+% use the longmktitle option.
+
+%\documentclass[a4paper,fleqn,longmktitle]{cas-sc}
+
+%\usepackage[numbers]{natbib}
+%\usepackage[authoryear]{natbib}
+\usepackage[authoryear,longnamesfirst]{natbib}
+%add
+\usepackage{xcolor}
+\usepackage{cleveref}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,array,multirow,tabularx}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{float}
+\usepackage{calc}
+\newcommand{\Cov}{\mathrm{Cov}}
+
+%%%Author macros
+\def\tsc#1{\csdef{#1}{\textsc{\lowercase{#1}}\xspace}}
+\tsc{WGM}
+\tsc{QE}
+%%%
+
+% Uncomment and use as if needed
+%\newtheorem{theorem}{Theorem}
+%\newtheorem{lemma}[theorem]{Lemma}
+%\newdefinition{rmk}{Remark}
+%\newproof{pf}{Proof}
+%\newproof{pot}{Proof of Theorem \ref{thm}}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+% Short title
+\shorttitle{Sparse classifier chains for robust multi-label classification}    
+
+% Short author
+\shortauthors{}  
+
+% Main title of the paper
+\title [mode = title]{Sparse classifier chains for robust multi-label classification}  
+
+\author[1]{}%[<options>]
+
+% Corresponding author indication
+\cormark[1]
+
+% Footnote of the first author
+\fnmark[1]
+
+% Email id of the first author
+\ead{}
+
+% URL of the first author
+\ead[url]{}
+
+% Credit authorship
+% eg: \credit{Conceptualization of this study, Methodology, Software}
+\credit{}
+
+% Address/affiliation
+\affiliation[1]{organization={},
+            addressline={}, 
+            city={},
+%          citysep={}, % Uncomment if no comma needed between city and postcode
+            postcode={}, 
+            state={},
+            country={}}
+
+\author[2]{}%[]
+
+% Footnote of the second author
+\fnmark[2]
+
+% Email id of the second author
+\ead{}
+
+% URL of the second author
+\ead[url]{}
+
+% Credit authorship
+\credit{}
+
+% Address/affiliation
+\affiliation[2]{organization={},
+            addressline={}, 
+            city={},
+%          citysep={}, % Uncomment if no comma needed between city and postcode
+            postcode={}, 
+            state={},
+            country={}}
+
+% Corresponding author text
+\cortext[1]{Corresponding author}
+
+% Footnote text
+\fntext[1]{}
+
+% For a title note without a number/mark
+%\nonumnote{}
+
+% Here goes the abstract
+\begin{abstract}
+%Here goes the abstract \nocite{*}
+Classifier chains and their ensembles have been shown to be accurate in multi-label classification (MLC). This paper improves the interpretability and robustness of classifier chains by replacing dense sequential conditioning with a sparse multilayer anchor structure. Technically, we propose a data-driven framework, Grouping and Selective Inference for Multi-Label Classification with Partial Abstention (GSI-MLC-PA), which discovers hierarchical anchor label layers via out-of-fold selective $F_1$ using a parameter-free linear threshold decay ($\tau_t = \mu - (t-1)\sigma$ above the $0.50$ signal-to-noise breakeven floor) and propagates their zero-centered probabilities as soft context to downstream layers and contextual labels, followed by per-label probability calibration and prior-adjusted partial abstention. We then conduct an empirical study across ten benchmark datasets and three base learner families to evaluate our proposal in both the standard MLC setting and MLC with partial abstention, where classifiers are allowed to abstain on uncertain labels.
+%% Remove this line from your manuscript.
+\end{abstract}
+
+% Keywords
+% Each keyword is seperated by \sep
+\begin{keywords}
+Sparse classifier chains\sep Multi-label classification \sep Structure learning \sep Predictions with partial abstention 
+\end{keywords}
+
+\maketitle
+
+% Main text
+\section{Introduction}\label{sec:Introduction}
+
+Multi-label classification (MLC), where each instance can be associated with none, one, or multiple labels simultaneously, has been receiving increasing attention \citep{garcia2024thorough,madjarov2012extensive,nguyen2026probabilistic,nguyen2026robust,tsoumakas2010random,zhang2013review}. One of the main challenges is to deal with multiple evaluation metrics, which reflect different ways to assess the multi-label classifiers \citep{garcia2024thorough,nguyen2021multilabel,zhang2013review}. A common practice in constructing MLC methods is to follow the statistical learning theory (SLT) \citep{vapnik1999overview}: Once the evaluation metric is specified, the empirical risk minimization principle is adopted to find an optimal classifier that optimizes the empirical risk functional constructed based on the training set.
+
+A specific family of such methods is the so-called discriminative chain rule-based classifiers, which essentially seek good estimates of the joint conditional probability distributions over the label variables by optimizing (surrogates of) 0/1 loss \citep{gerych2021recurrent,gonccalves2015simpler,liu2015optimality,nguyen2023probabilistic,nguyen2026probabilistic}. The optimization of multiple instance-based MLC losses is then done at the prediction phase by predicting Bayes-optimal predictions (BOPs) following the Bayesian inference principle \citep{dembczynski2012label,nguyen2026probabilistic,waegeman2014bayes}. While being theoretically sound and interpretable (thanks to the compact representation of the dependencies encoded by the directed acyclic graphs (DAGs) over the label variables), this family often comes with computationally expensive prediction phases \citep{nguyen2023probabilistic,nguyen2026probabilistic}. Classifier chains \citep{read2011classifier,read2021classifier} are among the most popular multi-label classifiers within this family, where the dependencies are encoded by fully connected DAGs. 
+
+A common practice to mitigate the computational burden is to proceed with the label independence assumption \citep{dembczynski2012label,nguyen2021multilabel}, which results in the use of the so-called binary relevance (BR) classifiers in the training phase and allows polynomial prediction algorithms for BOP computation of various MLC evaluation metrics \citep{nguyen2021multilabel}. However, this clearly comes with the cost of interpretability, especially when one wishes to see which label dependencies may benefit the optimization of the evaluation metrics.   
+
+There is another family of multi-label classifiers targeting the given specific population-based MLC evaluation metric \citep{pillai2017designing, zhang2018binary}. Notable attempts in this family are constructed based on BR classifiers and mainly differ in the thresholds used to make the final predictions \citep{pillai2017designing, zhang2018binary}. Often, the thresholds are defined at the population level, which then results in low prediction costs.  While being scalable and rather accurate, they again come with the cost of interpretability, especially when one wishes to see which label dependencies may benefit the optimization of the evaluation metrics.      
+
+This paper is an attempt to combine the advantages of the two mentioned families of multi-label classifiers. More precisely, we propose to learn sparse multilayer classifier chains that preserve low prediction costs while providing interpretable hierarchical anchor-to-contextual label dependencies suited for selective $F_1$ and partial-abstention evaluation under class imbalance. Clearly, the problem of finding an optimal sparse dependency structure over label variables is challenging due to the exponential number of possible DAGs. Therefore, we propose a data-driven multilayer anchor-peeling procedure that automatically adapts its decaying thresholds to each dataset without requiring a hand-tuned anchor threshold or preset depth cap. Through an empirical study across ten benchmark datasets and three base learner families, we evaluate the effectiveness of our proposal in the standard MLC setting and MLC with partial abstention, where classifiers are allowed to abstain from making precise predictions on uncertain labels \citep{nguyen2021multilabel,nguyen2026robust}. 
+
+The remainder of this paper is organized as follows. \Cref{sec:Classifier chains} contains an overview of classifier chains. In \Cref{sec:Sparse classifier chains}, we present Sparse Classifier Chains alongside the training and prediction procedures of our proposed method. To compare our approach with other multi-label classification methods, a series of experiments is conducted in \Cref{sec:Experiments}. Finally, \cref{sec:Conclusion} concludes the paper and outlines directions for future work.
+
+\section{Classifier chains}\label{sec:Classifier chains}
+
+\subsection{Generalities}\label{subsec:cc-generalities}
+Let $\mathcal{X} \subseteq \mathbb{R}^d$ denote an instance space and let $\mathcal{L} = \{\lambda_1, \ldots, \lambda_K\}$ be a set of $K \ge 2$ predefined labels. In multi-label classification (MLC), each instance $x \in \mathcal{X}$ is associated with a binary label vector $y = (y_1, \ldots, y_K)^\top \in \mathcal{Y} = \{0,1\}^K$. Each component $y_k$ indicates whether label $\lambda_k$ is relevant to the instance: $y_k=1$ if it is relevant and $y_k=0$ otherwise.
+
+\subsubsection{Classifier chains formulation}
+Classifier Chains (CC) \citep{read2011classifier,read2021classifier} model inter-label dependencies through a chain-rule factorization of the joint conditional distribution. Given a label permutation $\pi = (\pi_1, \ldots, \pi_K)$ of $\{1, \ldots, K\}$, the probability chain rule yields
+\begin{equation}
+p(\boldsymbol{y} \mid \boldsymbol{x})
+= \prod_{k=1}^K
+p\left(y_{\pi_k} \mid \boldsymbol{x},
+y_{\pi_1}, \ldots, y_{\pi_{k-1}}\right),
+\label{eq:cc-chain-rule}
+\end{equation}
+where $\pi_k$ denotes the index of the label at position $k$. This factorization requires no label independence assumption. In standard CC, each binary classifier uses the original features and all preceding labels as inputs. Graphically, this corresponds to a fully connected directed acyclic graph (DAG) over the label variables, with each node $Y_{\pi_k}$ receiving edges from all preceding label nodes.
+
+Binary Relevance (BR) \citep{zhang2018binary} is recovered as a special case of CC by removing all edges between label nodes. Each classifier then predicts its target label using only $\boldsymbol{x}$, resulting in $K$ separately trained binary classifiers. Under a probabilistic interpretation, BR approximates the joint conditional distribution by
+\begin{equation}
+\hat{p}_{\text{BR}}(\boldsymbol{y} \mid \boldsymbol{x})
+= \prod_{k=1}^K \hat{p}_k(y_k \mid \boldsymbol{x}),
+\label{eq:br-cli}
+\end{equation}
+which encodes conditional label independence within the model. BR therefore does not explicitly model inter-label dependencies. Its training and prediction costs scale linearly with $K$ when the per-label computational cost is held fixed.
+
+\subsubsection{Multi-label classification with partial abstention}
+In conventional MLC, classifiers produce a binary prediction $\hat{y}_k \in \{0,1\}$ for each label, even under high uncertainty. Forcing binary commitments under high uncertainty carries substantial risks of costly false positives or false negatives in high-stakes domains. To mitigate this vulnerability, multi-label classification with partial abstention (MLC-PA) \citep{nguyen2020,nguyen2021multilabel} extends Chow's classical rejection principle \citep{chow1970} to structured output spaces. Formally, the prediction space is augmented with an explicit abstention (or rejection) symbol $\bot$:
+
+\begin{equation}
+\hat{y} = h(x) \in \mathcal{Y}^* = \{0, 1, \bot\}^K,
+\label{eq:partial-pred-space}
+\end{equation}
+
+To formalize the trade-off between classification errors and abstention actions, Nguyen \& Hüllermeier \citep{nguyen2021multilabel} define a generalized loss function $L: \mathcal{Y} \times \mathcal{Y}^* \to \mathbb{R}_+$ extending an underlying MLC loss $\ell$:
+\begin{equation}
+L(y, \hat{y}) = \ell(y_D, \hat{y}_D) + g(A(\hat{y})),
+\label{eq:generalized-loss-28}
+\end{equation}
+with $\hat{y}_D$ denotes the prediction on the set of decided labels $D(\hat{y})$, $A(\hat{y}) = K \setminus D(\hat{y})$ denotes the set of abstained labels, $\ell(y_D, \hat{y}_D)$ is the original loss on that part on which the learner predicts and $g(A(\hat{y}))$ is a penalty function for abstaining on the label subset $A(\hat{y})$. 
+
+As a special case of Eq.~\eqref{eq:generalized-loss-28}, when each abstention $\hat{y}_k = \bot$ is penalized with the same constant cost value $c \in [0, 1]$, the loss simplifies to:
+\begin{equation}
+L(y, \hat{y}) = \ell(y_D, \hat{y}_D) + c \cdot |A(\hat{y})|.
+\label{eq:generalized-loss-counting}
+\end{equation}
+
+For a decomposable loss $\ell(y_D,\hat{y}_D) = \sum_{k \in D(\hat{y})} \ell_k(y_k,\hat{y}_k)$ and a linear abstention penalty $c|A(\hat{y})|$, the conditional expected risk decomposes additively across labels as
+\begin{equation}
+\mathbb{E}_{Y \mid X=x}[L(Y,\hat{y})] = \sum_{k \in D(\hat{y})} \mathbb{E}_{Y_k \mid X=x}[\ell_k(Y_k,\hat{y}_k)] + \sum_{k \in A(\hat{y})} c.
+\end{equation}
+Consequently, a Bayes-optimal prediction (BOP) minimizing $\mathbb{E}_{Y \mid X=x}[L(Y,\hat{y})]$ can be obtained independently for each label by comparing the minimum conditional expected classification loss with the abstention cost $c$ \citep{nguyen2021multilabel}. Specifically, label $k$ is predicted using an action minimizing $\mathbb{E}[\ell_k(y_k,\hat{y}_k) \mid X=x]$ over $\hat{y}_k \in \{0,1\}$ if this minimum does not exceed $c$; otherwise, the learner abstains.
+
+In particular, for the Hamming loss, where $\ell_k(y_k,\hat{y}_k)
+= \mathbb{I}(y_k \neq \hat{y}_k)$, and $0 \le c < 1/2$,
+the decision depends on the marginal probability $p_k = P(Y_k=1 \mid X=x)$ and takes the following thresholding form:
+\begin{equation}
+\hat{y}_k^* = 
+\begin{cases}
+1, & \text{if } p_k \ge 1 - c, \\
+0, & \text{if } p_k \le c, \\
+\bot, & \text{if } c < p_k < 1 - c.
+\end{cases}
+\label{eq:chow-bop}
+\end{equation}
+
+The restriction $c < 1/2$ is necessary because $\min(p_k, 1 - p_k)$ never exceeds $1/2$. If $c \ge 1/2$, the abstention interval $(c, 1-c)$ becomes empty and the learner never abstains.
+
+\subsection{Learning phase}\label{subsec:cc-learning}
+Given a training set $\mathcal{D}=\{(x_i,y_i)\}_{i=1}^N$ with $x_i\in\mathcal{X} \subseteq \mathbb{R}^d$, $y_i\in\{0,1\}^K$, and a label permutation $\pi=(\pi_1,\ldots,\pi_K)$, the learning phase of CC trains $K$ binary base classifiers $h_{\pi_1},\ldots,h_{\pi_K}$. For $k\in\{1,\ldots,K\}$, the input of the $k$-th classifier is the feature vector augmented with the ground-truth values of the preceding labels:
+\begin{equation}
+x_{\text{aug},i}^{(k)} =
+\left[x_i^\top,\; y_{i,\pi_1},\ldots,y_{i,\pi_{k-1}}\right]^\top
+\in \mathbb{R}^{d+k-1},
+\qquad x_{\text{aug},i}^{(1)} = x_i .
+\label{eq:cc-train-features}
+\end{equation}
+The classifier $h_{\pi_k}:\mathbb{R}^{d+k-1}\to[0,1]$ is obtained by
+\begin{equation}
+h_{\pi_k} \in \underset{h\in\mathcal{H}_k}{\operatorname{argmin}}
+\sum_{i=1}^{N}\ell_{\text{base}}\!\left(y_{i,\pi_k},\,
+h\big(x_{\text{aug},i}^{(k)}\big)\right),
+\label{eq:cc-train-k}
+\end{equation}
+with $\ell_{\text{base}}$ is a proper scoring rule, so that $h_{\pi_k}$ estimates $P(y_{\pi_k}=1\mid x,\,y_{\pi_1},\ldots,y_{\pi_{k-1}})$. During training, the ground-truth preceding labels are supplied as features, enabling independent learning of the $K$ sub-problems according to the chain-rule factorization of $P(y\mid x)$. The price is a train--inference mismatch: at prediction time the ground-truth preceding labels are unavailable and are replaced by predictions, which may cause error propagation along the chain.
+
+\subsection{Prediction phase}\label{subsec:cc-prediction}
+During testing, an unseen query instance $x^* \in \mathcal{X}$ is presented. Because true historical labels $y_{\pi_1}, \ldots, y_{\pi_K}$ are unobservable, CC must generate predictions sequentially or explore the label configuration space.
+
+\subsubsection{Greedy inference}
+The standard and computationally efficient inference scheme in CC is greedy forward propagation \citep{read2011classifier}. 
+For each step $k \in \{1, \ldots, K\}$, the binary prediction $\hat{y}_{\pi_{k-1}}^{CC}$ is appended to the feature vector, and the $k$-th prediction is obtained as:
+\begin{equation}
+\hat{y}_{\pi_k}^{CC} = \mathbb{I}\left[ h_{\pi_k}\left( \left[ x^{*\top}, \; \hat{y}_{\pi_1}^{CC}, \; \ldots, \; \hat{y}_{\pi_{k-1}}^{CC} \right]^\top \right) \ge 0.5 \right].
+\label{eq:cc-pred-greedy}
+\end{equation}
+Greedy inference requires $K$ base-model evaluations per instance, using preceding predicted labels to estimate conditional probabilities.
+
+\subsubsection{Probabilistic inference and search complexity}
+To identify the exact Bayes-optimal prediction for non-decomposable evaluation metrics such as subset $0/1$ loss, Probabilistic Classifier Chains (PCC) \citep{dembczynski2012label} perform maximum a posteriori (MAP) inference over the full conditional distribution:
+\begin{equation}
+\hat{y}^* \approx \underset{y \in \{0, 1\}^K}{\operatorname{argmax}} \prod_{k=1}^K p\left(y_{\pi_k} \mid x^*, y_{\pi_1}, \ldots, y_{\pi_{k-1}}\right).
+\label{eq:pcc-map}
+\end{equation}
+Evaluating \eqref{eq:pcc-map} requires traversing a complete binary probability tree containing $2^K$ paths, which is NP-hard. To alleviate this computational complexity, various approximate search heuristics have been proposed. For example, $A^*$ search can find the exact MAP solution using an admissible heuristic, but it can be extremely slow for large problems \citep{read2021classifier}. To save computation, Monte Carlo methods approximate the MAP solution within a limited time or resource budget \citep{read2014monte}.
+
+\subsection{Disadvantages}\label{subsec:cc-disadvantages}
+Despite their empirical success, standard Classifier Chains exhibit four fundamental disadvantages:
+\begin{enumerate}
+\item Error propagation: During greedy inference, an incorrect prediction becomes an input to subsequent classifiers and may affect their predictions \citep{read2011classifier}.
+
+\item Order sensitivity and ensemble cost:
+Predictive performance depends on the label ordering $\pi$. However, finding the optimal order via exhaustive search requires evaluating all $K!$ permutations. Ensembles of Classifier Chains (ECC) combine predictions from multiple chains with different label orders to reduce reliance on a single order \citep{read2011classifier}. An ensemble of $M$ chains contains $MK$ base classifiers and, with greedy inference in every chain, requires $MK$ base-model evaluations per instance.
+
+\item Dense conditioning: Standard CC appends all preceding labels to the feature set, expanding the input space of the $k$-th classifier to $d+k-1$ dimensions. Because redundant label features increase computational overhead with minimal performance gain, selecting an informative subset of preceding labels is often preferred \citep{read2021classifier}.
+
+\item Decision rules and partial abstention: Standard CC outputs binary predictions for all labels. The greedy rule uses a fixed threshold, whereas other evaluation metrics often demand different decision rules. Furthermore, supporting partial abstention requires specifying when predictions are withheld and how abstention is penalized \citep{nguyen2021multilabel}.
+\end{enumerate}
+
+\section{Sparse classifier chains}\label{sec:Sparse classifier chains}
+
+\subsection{Generalities}\label{subsec:scc-generalities}
+We propose the Grouping and Selective Inference for Multi-Label Classification with Partial Abstention (GSI-MLC-PA) framework to address error propagation, label-order selection, and uncertainty handling in standard classifier chains. The central idea is to organize labels into a sparse hierarchy of anchor layers according to their out-of-fold predictability, propagate their continuous predicted probabilities as zero-centered soft label context to subsequent layers and remaining contextual labels, and apply calibrated partial abstention at the final decision stage. This design reduces unnecessary dense interactions while preserving multi-hop contextual information useful for prediction, as illustrated in \Cref{fig:gsi-workflow}.
+
+Specifically, we partition the label set $L = \{1,\ldots,K\}$ into $T \ge 0$ disjoint Anchor label layers ($AL_1, \ldots, AL_T$) and a residual set of Contextual labels ($CL$):
+\begin{equation}
+L = AL_1 \cup AL_2 \cup \cdots \cup AL_T \cup CL,
+\qquad
+AL = \bigcup_{t=1}^{T} AL_t,
+\qquad
+AL_r \cap AL_s = \varnothing \; (r \neq s),
+\qquad
+AL \cap CL = \varnothing.
+\label{eq:label-partition}
+\end{equation}
+The layered structure is constructed and used as follows:
+\begin{itemize}
+    \item Multilayer Anchor labels ($AL_1, \ldots, AL_T$): Labels peeled iteratively based on their out-of-fold selective $F_1$ predictability using a data-driven linear threshold schedule $\tau_t = \mu - (t-1)\sigma$ above the $0.50$ signal-to-noise breakeven floor. Layer $AL_1$ is predicted from $X$ alone, while each subsequent layer $AL_t$ ($t \ge 2$) is predicted in parallel from $X$ augmented with the zero-centered probabilities of all preceding anchor layers $AL_{<t} = \bigcup_{r=1}^{t-1} AL_r$.
+    \item Contextual labels ($CL$): The remaining labels once no further anchor layer qualifies. Their base predictions are computed in parallel using $X$ augmented with the zero-centered predicted probabilities of all accumulated anchor labels $AL = AL_{1:T}$ (or $X$ alone when $T = 0$).
+\end{itemize}
+
+\begin{figure}[pos=H]
+\centering
+\begingroup
+\setlength{\fboxsep}{4pt}
+\newcommand{\gsibox}[1]{%
+  \fbox{\parbox[c][4.5em][c]{0.88\linewidth}{\centering\small #1}}%
+}
+\newcommand{\gsiarrow}{\par\vspace{1.5pt}\(\downarrow\)\par\vspace{1.5pt}}
+\begin{minipage}[t]{0.47\linewidth}
+\centering\textbf{\small Training in an outer fold}\par\smallskip
+\gsibox{Scale training features to obtain \(X\), compute Stage-1 OOF selective \(F_1\), and form viable set \(\mathcal{V}=\{l : s_l^{(1)} \ge 0.50\}\)}
+\gsiarrow
+\gsibox{Compute \((\mu,\sigma)\) on \(\mathcal{V}\) and peel \(AL_1,\ldots,AL_T\) via \(\tau_t = \mu - (t-1)\sigma\) on \(X^{(t)} = [X,\, 2P_{:,AL_{<t}}^{\mathrm{OOF}} - 1]\)}
+\gsiarrow
+\gsibox{Fit \(\{f_l\}_{l\in AL_t}\) on \(X^{(t)}\); on remaining \(CL\), reuse OOF when \(AL_t=\varnothing\) or run CV on \(X^{(T+1)}\) and fit \(\{f_l\}_{l\in CL}\)}
+\gsiarrow
+\gsibox{Assemble \(P^{\mathrm{OOF}}\) in label order and fit per-label balanced-root Platt calibrators \(\{\mathcal{C}_l\}_{l=1}^K\)}
+\gsiarrow
+\gsibox{Compute prior-adjusted intervals \(\{(\tau_0(l),\tau_1(l))\}_{l=1}^K\) with the OOF coverage guard}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}
+\centering\textbf{\small Predicting a held-out instance}\par\smallskip
+\gsibox{Scale the held-out instance with the outer-training scaler to obtain \(x^*\)}
+\gsiarrow
+\gsibox{For \(t=1,\ldots,T\), predict \(p_{AL_t}^*\) in parallel from \(x^{*(t)} = [x^*,\, 2p_{AL_{<t}}^* - 1]\) (with \(x^{*(1)} = x^*\))}
+\gsiarrow
+\gsibox{Predict contextual probabilities \(p_{CL}^*\) in parallel from \(x^{*(T+1)} = [x^*,\, 2p_{AL}^* - 1]\) (or \(x^*\) if \(AL = \varnothing\))}
+\gsiarrow
+\gsibox{Apply fitted calibrators \(\{\mathcal{C}_l\}_{l=1}^K\) to obtain calibrated probabilities \(q_l^* = \mathcal{C}_l(p_l^*)\)}
+\gsiarrow
+\gsibox{Apply \((\tau_0(l),\tau_1(l))\) for selective prediction \(\hat{y}^{\mathrm{sel}}\) or \(0.5\) for complete prediction \(\hat{y}^{\mathrm{full}}\)}
+\end{minipage}
+\endgroup
+\caption{Training and prediction workflow of GSI-MLC-PA. Inference executes the learned layered anchor hierarchy \((AL_1,\ldots,AL_T, CL)\), fitted binary classifiers \(\{f_l\}_{l=1}^K\), calibration maps \(\{\mathcal{C}_l\}_{l=1}^K\), and decision intervals \(\{(\tau_0(l),\tau_1(l))\}_{l=1}^K\) learned during training. Here, \(AL_t\) denotes the \(t\)-th anchor layer, \(CL\) denotes contextual labels, and OOF denotes out-of-fold predictions.}
+\label{fig:gsi-workflow}
+\end{figure}
+
+\subsection{Learning phase}\label{subsec:scc-learning}
+The learning phase of GSI-MLC-PA executes strictly on the training data using nested cross-validation to prevent data leakage.
+
+\subsubsection{Data-driven multilayer anchor discovery and contextual modeling}
+The objective of multilayer anchor discovery is to iteratively peel reliable labels from easiest to harder, supplying each subsequent layer and the final contextual group with zero-centered out-of-fold (OOF) probability context without fixing a dataset-specific threshold or depth cap. Let $X \in \mathbb{R}^{N \times d}$ denote the scaled training feature matrix, and initialize the remaining candidate set $\mathcal{R}_1 = L$, accumulated anchor set $AL_{<1} = \varnothing$, and feature matrix $X^{(1)} = X$.
+
+At peeling stage $t \ge 1$, every remaining label $l \in \mathcal{R}_t$ is evaluated independently on $X^{(t)}$ via internal $V$-fold stratified cross-validation ($V=5$) so that no sample is predicted by a model fitted on itself, yielding Stage-$t$ OOF probabilities $P_{:,l}^{\mathrm{OOF},(t)} \in [0,1]^N$. Its predictability is measured by the selective $F_1$ score $s_l^{(t)} = \operatorname{SelF1}_l^{\mathrm{OOF},(t)}$ over non-abstained OOF samples under abstention cost $c$:
+\[
+\hat{y}_{il}^{\mathrm{OOF},(t)} =
+\begin{cases}
+1, & \text{if } p_{il}^{\mathrm{OOF},(t)} \ge 1 - c, \\
+0, & \text{if } p_{il}^{\mathrm{OOF},(t)} \le c, \\
+\perp, & \text{otherwise (abstain)}.
+\end{cases}
+\]
+
+Rather than imposing an arbitrary fixed anchor threshold (such as $\tau = 0.75$) that may not transfer across datasets, base learners, or abstention costs, we derive the threshold schedule directly from the Stage-1 score distribution above the $F_1$ signal-to-noise breakeven floor $\tau_{\mathrm{floor}} = 0.50$. Note that for binary $F_1$,
+\begin{equation}
+s_l^{(t)} = \frac{2\,\mathrm{TP}_l}{2\,\mathrm{TP}_l + \mathrm{FP}_l + \mathrm{FN}_l} \ge 0.50
+\iff
+\frac{2\,\mathrm{TP}_l}{\mathrm{FP}_l + \mathrm{FN}_l} \ge 1,
+\label{eq:snr-floor}
+\end{equation}
+so $\tau_{\mathrm{floor}} = 0.50$ marks the exact boundary where true positive detections at least match the average of false positives and false negatives; promoting labels below $0.50$ would inject more noise than signal into downstream context. From Stage~1, we collect the viable candidate set
+\begin{equation}
+\mathcal{V} = \left\{ l \in L : s_l^{(1)} \ge \tau_{\mathrm{floor}} \right\}.
+\label{eq:viable-set}
+\end{equation}
+If $\mathcal{V} = \varnothing$ (e.g., on severely imbalanced datasets where no label clears the signal-to-noise floor), peeling terminates immediately with $T = 0$, $AL = \varnothing$, and $CL = L$, reusing Stage-1 OOF probabilities directly without running a redundant CV pass.
+
+When $\mathcal{V} \neq \varnothing$, we compute the sample mean $\mu$ and standard deviation $\sigma$ of the viable Stage-1 scores,
+\begin{equation}
+\mu = \frac{1}{|\mathcal{V}|}\sum_{l \in \mathcal{V}} s_l^{(1)},
+\qquad
+\sigma = \sqrt{\frac{1}{|\mathcal{V}|}\sum_{l \in \mathcal{V}} \left(s_l^{(1)} - \mu\right)^2},
+\label{eq:anchor-mu-sigma}
+\end{equation}
+and define a parameter-free linear threshold decay across stages $t = 1, 2, \ldots$:
+\begin{equation}
+\tau_t = \mu - (t - 1)\sigma,
+\qquad
+AL_t = \left\{ l \in \mathcal{R}_t : s_l^{(t)} \ge \tau_t \right\}.
+\label{eq:peel-sets}
+\end{equation}
+Thus, Stage~1 promotes labels at or above the viable mean $\mu$, and each subsequent layer relaxes the criterion linearly by one viable standard deviation $\sigma$, automatically adapting both the initial threshold and decay step to the scale and dispersion of each dataset and base learner. For every promoted anchor $l \in AL_t$, a final binary estimator $f_l$ is fitted on $(X^{(t)}, Y_{:,l})$ and its Stage-$t$ OOF column is stored in $P^{\mathrm{OOF}}$. The accumulated anchor set and remaining set are updated as $AL_{<t+1} = AL_{<t} \cup AL_t$ and $\mathcal{R}_{t+1} = \mathcal{R}_t \setminus AL_t$, and the context-augmented feature matrix for the next stage is formed by zero-centering the accumulated OOF anchor probabilities:
+\begin{equation}
+X^{(t+1)} = \left[X,\; 2P_{:,AL_{<t+1}}^{\mathrm{OOF}} - 1\right] \in \mathbb{R}^{N \times (d + |AL_{<t+1}|)}.
+\label{eq:context-feature}
+\end{equation}
+Mapping each probability $p \in [0, 1]$ to $2p - 1 \in [-1, 1]$ aligns the scale and zero-centering of the probability context with the MaxAbs-scaled features $X$, reducing scale mismatch across both linear and neural base learners.
+
+Peeling continues without requiring a preset maximum depth cap and terminates naturally as soon as any of three conditions holds: (i) the next linear threshold falls below the noise floor ($\tau_t < 0.50$), (ii) no remaining label qualifies in the current stage ($AL_t = \varnothing$), or (iii) at most one label remains ($|\mathcal{R}_t| \le 1$, since a single remaining label has no downstream recipients and belongs directly in $CL$). Because $|\mathcal{R}_t|$ strictly decreases by at least one whenever $AL_t \neq \varnothing$, termination is guaranteed in at most $K-1$ stages (and typically within $0$--$3$ stages in practice, as most viable scores lie within $[\mu - 2\sigma, \mu + 2\sigma]$).
+
+Let $T$ be the number of promoted anchor layers and $CL = \mathcal{R}_{T+1}$ be the final residual contextual set. Whenever peeling stops because $AL_t = \varnothing$ (including the empty-viable fallback $\mathcal{V} = \varnothing$), the OOF probabilities of all labels in $CL$ on the final context matrix $X^{(T+1)}$ have already been computed during that stopping stage; GSI-MLC-PA directly reuses them without a redundant cross-validation pass and fits $\{f_l\}_{l \in CL}$ on $X^{(T+1)}$. When peeling stops because $\tau_t < 0.50$ or $|\mathcal{R}_{T+1}| = 1$, each label $l \in CL$ undergoes one internal $V$-fold CV pass on $X^{(T+1)}$ to obtain its OOF probabilities before fitting $f_l$ on $X^{(T+1)}$.
+
+\subsubsection{Unified per-label probability calibration}
+After multilayer anchor discovery and contextual modeling, we assemble the complete OOF probability matrix $P^{\mathrm{OOF}} \in [0,1]^{N \times K}$ in the original label order: each anchor label $l \in AL_t$ retains its Stage-$t$ OOF column computed on $X^{(t)}$, while each contextual label $l \in CL$ uses its OOF column computed on $X^{(T+1)}$ (reused directly when peeling stopped with $AL_t = \varnothing$).
+
+Because raw probability outputs across anchor and contextual classifiers may be miscalibrated, GSI-MLC-PA applies the same per-label calibration procedure to both $AL$ and $CL$. Specifically, for each label $l \in \{1,\ldots,K\}$, we fit a separate balanced-root Platt calibrator using its OOF probability column $P_{:,l}^{\mathrm{OOF}}$ and corresponding binary targets $Y_{:,l}$. First, to avoid infinite values at $0$ and $1$, the OOF probabilities are clipped to $[\varepsilon, 1-\varepsilon]$ and transformed into logits:
+\begin{equation}
+z_{il}=\operatorname{logit}\!\left(
+    \operatorname{clip}(P_{il}^{\mathrm{OOF}},\varepsilon,1-\varepsilon)
+\right),
+\qquad i=1,\ldots,N.
+\end{equation}
+Here, $\varepsilon = 10^{-5}$ prevents undefined logits at the boundaries, $\operatorname{logit}(p) = \log\!\big[p / (1 - p)\big]$, and $\operatorname{clip}(v, a, b) = \min\{\max\{v, a\}, b\}$.
+
+Next, to handle class imbalance when both classes are present, let $N_{1l}$ and $N_{0l}$ denote the numbers of positive and negative training samples for label $l$. We assign each sample $i$ a balanced-root weight $w_{il}$ and normalize it so that the average weight equals one:
+\begin{equation}
+w_{il} =
+\begin{cases}
+\sqrt{N_{0l}/N_{1l}}, & Y_{il}=1,\\
+1, & Y_{il}=0,
+\end{cases}
+\qquad
+\bar{w}_{il} = \frac{w_{il}}{N^{-1}\sum_{j=1}^{N} w_{jl}}.
+\end{equation}
+Using the square root of the class ratio upweights the minority class smoothly without overly amplifying rare instances.
+
+The calibrator then applies an affine transformation to each logit, $s_{il} = \alpha_l z_{il} + \beta_l$, and maps it back to a calibrated probability via the logistic sigmoid $\sigma(s_{il}) = (1 + e^{-s_{il}})^{-1}$. The parameters $(\alpha_l, \beta_l)$ are learned by minimizing a regularized, weighted binary cross-entropy objective:
+\begin{equation}
+\begin{split}
+\mathcal{J}_l(\alpha_l,\beta_l)
+ &= \frac{1}{N}\sum_{i=1}^{N}\bar{w}_{il}
+   \big[\log(1 + \exp(s_{il})) - Y_{il}s_{il}\big]\\
+ &\quad + \frac{\lambda_\alpha}{2}(\alpha_l - 1)^2
+       + \frac{\lambda_\beta}{2}\beta_l^2.
+\end{split}
+\label{eq:gsi-calibrator}
+\end{equation}
+The regularization terms (with $\lambda_\alpha = 0.20$ and $\lambda_\beta = 0.02$) shrink the calibrator toward the identity map ($\alpha_l = 1$, $\beta_l = 0$) to avoid overfitting. We minimize \eqref{eq:gsi-calibrator} using L-BFGS-B subject to $\alpha_l \in [0.05, 10]$ and $\beta_l \in [-15, 15]$, where enforcing $\alpha_l > 0$ guarantees a monotonically non-decreasing calibration map.
+
+\begin{samepage}
+Two cases depend on the number of observations in each class:
+\begin{enumerate}
+\item If $1\le\min(N_{1l},N_{0l})<3$, the slope is fixed at $\alpha_l=1$ and only the intercept is fitted.
+\item If $\min(N_{1l},N_{0l})=0$, the calibration map returns the sole observed class value for that label.
+\end{enumerate}
+\end{samepage}
+Finally, applying the fitted maps $\mathcal{C}_l$ to the OOF probability columns gives
+\begin{equation}
+P_{il}^{\mathrm{OOF,cal}}=\mathcal{C}_l(P_{il}^{\mathrm{OOF}}),
+\qquad i=1,\ldots,N,\quad l=1,\ldots,K.
+\end{equation}
+
+\subsubsection{Prior-adjusted thresholds and OOF coverage guard}
+Once the calibrated OOF probabilities are available, GSI-MLC-PA constructs a pair of decision thresholds $(\tau_0(l),\tau_1(l))$ for each label $\lambda_l$. A probability at or below the lower threshold yields a negative decision, and a probability at or above the upper threshold yields a positive decision. Probabilities strictly between the thresholds lead to abstention.
+
+First, estimate the positive prevalence of label $\lambda_l$ in the outer-training fold and clip it away from zero and one:
+\begin{equation}
+\pi_l=\frac{1}{N}\sum_{i=1}^{N}Y_{il},
+\qquad
+\bar{\pi}_l=\operatorname{clip}(\pi_l,10^{-6},1-10^{-6}).
+\end{equation}
+Using the abstention cost $c$ and the clipped prevalence $\bar{\pi}_l$, compute the raw thresholds and clip them to obtain the initial endpoints:
+\begin{align}
+r_{0l}&=\frac{c\bar{\pi}_l}{(1-c)(1-\bar{\pi}_l)+c\bar{\pi}_l},
+&
+r_{1l}&=\frac{(1-c)\bar{\pi}_l}{c(1-\bar{\pi}_l)+(1-c)\bar{\pi}_l},
+\label{eq:gsi-prior-thresholds}\\
+t_{0l}^{(0)}&=\operatorname{clip}(r_{0l},0.005,0.49),
+&
+t_{1l}^{(0)}&=\operatorname{clip}(r_{1l},0.51,0.995).
+\label{eq:gsi-initial-thresholds}
+\end{align}
+The raw thresholds in \eqref{eq:gsi-prior-thresholds} reduce to $c$ and $1-c$ when $\pi_l=0.5$. The clipping bounds in \eqref{eq:gsi-initial-thresholds} place the initial endpoints on opposite sides of $0.5$.
+
+Next, measure empirical decision coverage on the calibrated OOF column $P_{:,l}^{\mathrm{OOF,cal}}$. For candidate endpoints $t_0<t_1$, coverage is the fraction of training rows for which the rule issues either a positive or a negative decision:
+\begin{equation}
+\widehat{\gamma}_l(t_0,t_1)=
+\frac{1}{N}\sum_{i=1}^N
+\mathbb{I}\!\left[P_{il}^{\mathrm{OOF,cal}}\le t_0
+\;\lor\; P_{il}^{\mathrm{OOF,cal}}\ge t_1\right].
+\label{eq:oof-coverage}
+\end{equation}
+If the initial endpoints meet the target $\gamma_{\min}$, retain them. Otherwise, the coverage guard starts from those endpoints and contracts the rejection interval for at most $G=50$ updates. It uses a fixed step based on the initial interval width:
+\begin{equation}
+\Delta_l=\frac{t_{1l}^{(0)}-t_{0l}^{(0)}}{2G},
+\qquad
+t_0\leftarrow\min(0.5,t_0+\Delta_l),
+\quad
+t_1\leftarrow\max(0.5,t_1-\Delta_l).
+\end{equation}
+Each update moves the endpoints toward $0.5$, so probabilities near either boundary can become decided. If the updated endpoints satisfy $t_0\ge t_1$, the guard stops and uses endpoints $m_l-10^{-4}$ and $m_l+10^{-4}$, where $m_l=(t_{0l}^{(0)}+t_{1l}^{(0)})/2$ is the midpoint of the initial interval. Otherwise, the guard recomputes \eqref{eq:oof-coverage} and stops when coverage reaches $\gamma_{\min}$ or the update limit is reached.
+
+Finally, store the resulting pair as $(\tau_0(l),\tau_1(l))$ for selective prediction. The benchmark sets $\gamma_{\min}=0.70$ as a target on the training OOF probabilities. The guard can finish below the target, and coverage on the held-out test fold is measured separately.
+
+\Cref{alg:gsi-learning} summarizes the learning phase. The label groups, fitted estimators, calibration maps, and final thresholds $\{(\tau_0(l),\tau_1(l))\}_{l=1}^K$ are carried forward to inference.
+
+\begin{algorithm}[H]
+\caption{Learning phase of GSI-MLC-PA}
+\label{alg:gsi-learning}
+\small
+\begin{algorithmic}[1]
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+\REQUIRE Scaled training features $X \in \mathbb{R}^{N \times d}$; binary label matrix $Y \in \{0,1\}^{N \times K}$; abstention cost $c$; minimum OOF coverage $\gamma_{\min}$; internal CV folds $V=5$.
+\ENSURE Layered partition $(AL_1,\ldots,AL_T, CL)$; estimators $\{f_l\}_{l=1}^K$; calibrators $\{\mathcal{C}_l\}_{l=1}^K$; intervals $\{(\tau_0(l), \tau_1(l))\}_{l=1}^K$.
+
+\STATE \textbf{Stage 1 (Data-driven multilayer anchor discovery):} Initialize $\mathcal{R}_1 \leftarrow L$, $AL_{\mathrm{acc}} \leftarrow \varnothing$, $X^{(1)} \leftarrow X$, $\mathcal{A} \leftarrow []$, $\texttt{reused\_oof} \leftarrow \texttt{None}$, $t \leftarrow 1$.
+\WHILE{$|\mathcal{R}_t| > 1$}
+  \IF{$t > 1$}
+    \STATE $\tau_t \leftarrow \mu - (t - 1)\sigma$
+    \IF{$\tau_t < 0.50$}
+      \STATE \textbf{break}
+    \ENDIF
+  \ENDIF
+  \FORALL{$l \in \mathcal{R}_t$}
+    \STATE Compute $P_{:,l}^{\mathrm{OOF},(t)}$ and $s_l^{(t)} \leftarrow \operatorname{SelF1}_l^{\mathrm{OOF},(t)}$ on $X^{(t)}$ via $V$-fold stratified CV under cost $c$.
+  \ENDFOR
+  \IF{$t = 1$}
+    \STATE Form $\mathcal{V} \leftarrow \{l \in L : s_l^{(1)} \ge 0.50\}$.
+    \IF{$\mathcal{V} = \varnothing$}
+      \STATE $\texttt{reused\_oof} \leftarrow P^{\mathrm{OOF},(1)}$; \textbf{break}
+    \ENDIF
+    \STATE $\mu \leftarrow \operatorname{mean}(\{s_l^{(1)} : l \in \mathcal{V}\})$, $\sigma \leftarrow \operatorname{std}(\{s_l^{(1)} : l \in \mathcal{V}\})$, $\tau_1 \leftarrow \mu$.
+  \ENDIF
+  \STATE $AL_t \leftarrow \{l \in \mathcal{R}_t : s_l^{(t)} \ge \tau_t\}$.
+  \IF{$AL_t = \varnothing$}
+    \STATE $\texttt{reused\_oof} \leftarrow P^{\mathrm{OOF},(t)}$; \textbf{break}
+  \ENDIF
+  \FORALL{$l \in AL_t$}
+    \STATE Fit final anchor estimator $f_l$ on $(X^{(t)}, Y_{:,l})$ and store $P_{:,l}^{\mathrm{OOF}} \leftarrow P_{:,l}^{\mathrm{OOF},(t)}$.
+  \ENDFOR
+  \STATE Append $AL_t$ to $\mathcal{A}$; update $AL_{\mathrm{acc}} \leftarrow AL_{\mathrm{acc}} \cup AL_t$, $\mathcal{R}_{t+1} \leftarrow \mathcal{R}_t \setminus AL_t$.
+  \IF{$\mathcal{R}_{t+1} = \varnothing$}
+    \STATE \textbf{break}
+  \ENDIF
+  \STATE Form $X^{(t+1)} \leftarrow \big[X,\; 2P_{:,AL_{\mathrm{acc}}}^{\mathrm{OOF}} - 1\big]$ and increment $t \leftarrow t + 1$.
+\ENDWHILE
+\STATE \textbf{Stage 2 (Contextual modeling):} Set $T \leftarrow |\mathcal{A}|$, $CL \leftarrow \mathcal{R}_{T+1}$, and $X_{\mathrm{context}} \leftarrow X^{(T+1)}$.
+\IF{$CL \neq \varnothing$}
+  \FORALL{$l \in CL$}
+    \IF{$\texttt{reused\_oof} \neq \texttt{None}$}
+      \STATE Reuse $P_{:,l}^{\mathrm{OOF}} \leftarrow \texttt{reused\_oof}_{:,l}$ directly without redundant CV.
+    \ELSE
+      \STATE Compute OOF probabilities $P_{:,l}^{\mathrm{OOF}}$ on $X_{\mathrm{context}}$ via $V$-fold stratified CV.
+    \ENDIF
+    \STATE Fit final contextual estimator $f_l$ on $(X_{\mathrm{context}}, Y_{:,l})$.
+  \ENDFOR
+\ENDIF
+\STATE \textbf{Stage 3 (Calibration) and Stage 4 (Thresholding):}
+\FOR{$l = 1, \ldots, K$}
+  \STATE Fit balanced-root Platt calibrator $\mathcal{C}_l$ on $(P_{:,l}^{\mathrm{OOF}}, Y_{:,l})$ via \eqref{eq:gsi-calibrator} and set $P_{:,l}^{\mathrm{OOF,cal}} \leftarrow \mathcal{C}_l(P_{:,l}^{\mathrm{OOF}})$.
+  \STATE Compute prior-adjusted initial endpoints $(t_{0l}^{(0)}, t_{1l}^{(0)})$ by \eqref{eq:gsi-prior-thresholds}--\eqref{eq:gsi-initial-thresholds} and apply the OOF coverage guard with target $\gamma_{\min}$ to obtain $(\tau_0(l), \tau_1(l))$.
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Prediction phase of GSI-MLC-PA}
+\label{alg:gsi-prediction}
+\small
+\begin{algorithmic}[1]
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+\REQUIRE Scaled test instance $x^* \in \mathbb{R}^d$; layered partition $(AL_1,\ldots,AL_T, CL)$; estimators $\{f_l\}_{l=1}^K$; calibrators $\{\mathcal{C}_l\}_{l=1}^K$; intervals $\{(\tau_0(l), \tau_1(l))\}_{l=1}^K$.
+\ENSURE Calibrated probabilities $q^*$, selective prediction $\hat{y}^{\mathrm{sel}}$, and complete prediction $\hat{y}^{\mathrm{full}}$.
+
+\STATE Initialize $x^{*(1)} \leftarrow x^*$ and $p_{\mathrm{acc}}^* \leftarrow []$.
+\FOR{$t = 1, \ldots, T$}
+  \FORALL{$l \in AL_t$}
+    \STATE $p_l^* \leftarrow f_l(x^{*(t)})$ and append $p_l^*$ to $p_{\mathrm{acc}}^*$.
+  \ENDFOR
+  \IF{$t < T$ \textbf{or} $CL \neq \varnothing$}
+    \STATE Form $x^{*(t+1)} \leftarrow \big[x^*,\; 2p_{\mathrm{acc}}^* - 1\big]$.
+  \ENDIF
+\ENDFOR
+\IF{$CL \neq \varnothing$}
+  \FORALL{$l \in CL$}
+    \STATE $p_l^* \leftarrow f_l(x^{*(T+1)})$ \COMMENT{$x^{*(1)} = x^*$ if $T = 0$}
+  \ENDFOR
+\ENDIF
+\FOR{$l = 1, \ldots, K$}
+  \STATE $q_l^* \leftarrow \mathcal{C}_l(p_l^*)$
+  \STATE Compute $\hat{y}_l^{\mathrm{sel}}$ by \eqref{eq:sel-decision-rule} and $\hat{y}_l^{\mathrm{full}}$ by \eqref{eq:full-decision-rule}.
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Prediction phase}\label{subsec:scc-prediction}
+During testing, the MaxAbs scaler fitted on the outer-training fold transforms each held-out instance into a feature vector $x^*\in\mathbb{R}^d$. GSI-MLC-PA then uses the layered partition, binary estimators, calibrators, and decision thresholds obtained during training (\Cref{alg:gsi-prediction}).
+
+\subsubsection{Forward evaluation of anchor layers and contextual labels}
+For each instance, inference proceeds across the $T$ anchor layers in parallel waves, followed by contextual prediction and calibration.
+\begin{enumerate}
+\item Layered anchor prediction: Initialize $x^{*(1)} = x^*$. For each layer $t = 1, \ldots, T$, all anchor estimators in $AL_t$ are evaluated in parallel on $x^{*(t)}$:
+\begin{equation}
+p_l^* = f_l\!\left(x^{*(t)}\right), \qquad l \in AL_t,
+\qquad
+x^{*(t+1)} = \left[x^*,\; 2p_{AL_{1:t}}^* - 1\right],
+\label{eq:test-al-layers}
+\end{equation}
+where $p_{AL_{1:t}}^*$ collects the predicted positive-class probabilities of all accumulated anchor labels up to layer $t$ in the exact training order used in \eqref{eq:context-feature}.
+
+\item Contextual prediction: All contextual estimators in $CL$ are evaluated in parallel on the final context vector $x^{*(T+1)}$:
+\begin{equation}
+x_{\mathrm{context}}^* = x^{*(T+1)} = \left[x^*,\; 2p_{AL}^* - 1\right],
+\qquad
+p_l^* = f_l(x_{\mathrm{context}}^*), \quad l \in CL.
+\label{eq:test-dl-base}
+\end{equation}
+All contextual estimators share the input in \eqref{eq:test-dl-base}, formed before GSI calibration and thresholding. If $T = 0$ ($AL = \varnothing$), $x_{\mathrm{context}}^* = x^*$. Because every label belongs to exactly one group ($AL_1,\ldots,AL_T$ or $CL$), total inference cost remains strictly linear, $\mathcal{O}(K \cdot \mathcal{T}_{\mathrm{base}})$, across $T + 1$ parallel waves.
+
+\item Probability calibration: Once all anchor and contextual probabilities are available, apply the calibration map learned in Stage~3 to each label:
+\begin{equation*}
+q_l^* = \mathcal{C}_l(p_l^*), \qquad l = 1, \ldots, K.
+\end{equation*}
+The resulting vector $(q_1^*, \ldots, q_K^*)$ is returned in the original label order by \texttt{predict\_proba} and supplies the probabilities for both decision rules.
+\end{enumerate}
+
+\subsubsection{Dual decision outputs}
+GSI-MLC-PA supports two decision rules for the calibrated probabilities.
+\begin{enumerate}
+\item Selective prediction with partial abstention: At the training cost $c$, each label uses its stored endpoints $(\tau_0(l),\tau_1(l))$ from Stage~4:
+\begin{equation}
+\hat{y}_l^{\mathrm{sel}} =
+\begin{cases}
+0, & q_l^*\le \tau_0(l),\\
+1, & q_l^*\ge \tau_1(l),\\
+\bot, & \tau_0(l)<q_l^*<\tau_1(l).
+\end{cases}
+\label{eq:sel-decision-rule}
+\end{equation}
+The rule in \eqref{eq:sel-decision-rule} decides at both endpoints and abstains inside the open interval. In the benchmark output, $\bot$ is encoded as $-1$.
+
+\item Complete binary prediction: The benchmark applies a common cutoff of $0.5$ to all labels:
+\begin{equation}
+\hat{y}_l^{\mathrm{full}}=\mathbb{I}[q_l^*\ge 0.5],
+\qquad l=1,\ldots,K.
+\label{eq:full-decision-rule}
+\end{equation}
+Each label receives a binary decision under \eqref{eq:full-decision-rule}.
+\end{enumerate}
+
+\section{Experiments}\label{sec:Experiments}
+This section presents a set of experiments to assess the usefulness of our proposal.
+
+\subsection{Experimental setting}\label{subsec:exp-setting}
+
+\subsubsection{Benchmark datasets and imbalance characterization}
+
+We conduct experiments on ten multi-label benchmark data sets covering audio analysis \citep{tsoumakas2010random}, scene classification \citep{zhang2013review}, and biomedical and biological applications \citep{madjarov2012extensive,bogatinovski2022}. The number of instances varies from 207 to 3106, the number of features from 49 to 1185, and the number of labels from 4 to 27. Their characteristics are summarized in \Cref{tab:datasets}.
+
+In addition to the numbers of instances ($N$), features ($d$), and labels ($K$), we report label cardinality (LCard), label density (LDens), and mean imbalance ratio (MeanIR). Let $n_l=\sum_{i=1}^{N}y_{il}$ denote the number of positive instances for label $l$. Label cardinality is the average number of positive labels per instance, and label density is its normalization by the number of labels:
+\begin{align}
+\mathrm{LCard}
+&= \frac{1}{N}\sum_{l=1}^{K}n_l,
+\label{eq:lcard}\\
+\mathrm{LDens}
+& = \bar{\pi} = \frac{\mathrm{LCard}}{K}.
+\label{eq:ldens}
+\end{align}
+To characterize imbalance across label frequencies, we use the imbalance ratio per label and its average \citep{charte2015}:
+\begin{equation}
+\mathrm{IRLbl}_l
+= \frac{\max_{1\leq k\leq K}n_k}{n_l},
+\qquad
+\mathrm{MeanIR}
+= \frac{1}{K}\sum_{l=1}^{K}\mathrm{IRLbl}_l,
+\label{eq:meanir}
+\end{equation}
+where $n_l>0$ is assumed for every label. Larger MeanIR values indicate greater imbalance in positive label frequencies, while lower LDens values indicate sparser label assignments.
+
+\begin{table}[pos=H]
+\caption{Characteristics of the multi-label benchmark data sets.}
+\label{tab:datasets}
+\centering
+\scriptsize
+\begin{tabular}{lrrrrrr}
+\toprule
+Dataset & $N$ & $d$ & $K$ & LCard & LDens & MeanIR \\
+\midrule
+\texttt{emotions}
+& 593  & 72   & 6  & 1.8685 & 0.3114 & 1.4781 \\
+\texttt{scene}
+& 2407 & 294  & 6  & 1.0740 & 0.1790 & 1.2538 \\
+\texttt{yeast}
+& 2417 & 103  & 14 & 4.2371 & 0.3026 & 7.1968 \\
+\texttt{chd49}
+& 555  & 49   & 6  & 2.5802 & 0.4300 & 5.7659 \\
+\texttt{music}
+& 592  & 71   & 6  & 1.8699 & 0.3117 & 1.4796 \\
+\texttt{gpositivepseaac}
+& 519  & 440  & 4  & 1.0077 & 0.2519 & 3.8605 \\
+\texttt{genbase}
+& 662  & 1185 & 27 & 1.2523 & 0.0464 & 37.3146 \\
+\texttt{viruspseaac}
+& 207  & 440  & 6  & 1.2174 & 0.2029 & 4.0412 \\
+\texttt{plantpseaac}
+& 978  & 440  & 12 & 1.0787 & 0.0899 & 6.6904 \\
+\texttt{humanpseaac}
+& 3106 & 440  & 14 & 1.1851 & 0.0847 & 15.2893 \\
+\bottomrule
+\end{tabular}%
+\end{table}
+
+\subsubsection{Evaluation metrics for complete and selective classification}
+
+We evaluate complete and selective predictions using Hamming loss,
+Macro-$F_1$, and Micro-$F_1$. For selective prediction, we additionally
+report coverage and generalized loss to assess the trade-off between
+prediction error and abstention.
+
+We denote complete and selective predictions by
+$\hat{y}^{c}\in\{0,1\}^{N^*\times K}$ and
+$\hat{y}^{s}\in\{0,1,\bot\}^{N^*\times K}$, respectively.
+The decision indicator is
+\begin{equation}
+a_{il}=\mathbb{I}[\hat{y}_{il}^{s}\ne\bot].
+\label{eq:eval-decision-mask}
+\end{equation}
+Complete evaluation uses all instance--label pairs, while selective
+evaluation uses only those with $a_{il}=1$. Accordingly, let
+$v_{il}^{c}=1$ and $v_{il}^{s}=a_{il}$. For $r\in\{c,s\}$,
+the label-wise confusion counts are
+\begin{align}
+TP_l^r
+&=\sum_{i=1}^{N^*}v_{il}^r
+  \mathbb{I}[y_{il}=1,\hat{y}_{il}^{r}=1],
+\nonumber\\
+FP_l^r
+&=\sum_{i=1}^{N^*}v_{il}^r
+  \mathbb{I}[y_{il}=0,\hat{y}_{il}^{r}=1],
+\label{eq:eval-counts}\\
+FN_l^r
+&=\sum_{i=1}^{N^*}v_{il}^r
+  \mathbb{I}[y_{il}=1,\hat{y}_{il}^{r}=0].
+\nonumber
+\end{align}
+The positive-class $F_1$ score for label $l$ is
+\begin{equation}
+F_{1,l}^r
+=\frac{2TP_l^r}{2TP_l^r+FP_l^r+FN_l^r}.
+\label{eq:eval-f1-label}
+\end{equation}
+Macro-$F_1$ averages these scores across labels, while Micro-$F_1$
+aggregates their confusion counts:
+\begin{align}
+F_{\mathrm{macro}}^r
+&=\frac{1}{K}\sum_{l=1}^{K}F_{1,l}^r,
+\nonumber\\
+F_{\mathrm{micro}}^r
+&=\frac{2\sum_{l=1}^{K}TP_l^r}
+{2\sum_{l=1}^{K}TP_l^r+
+ \sum_{l=1}^{K}FP_l^r+
+ \sum_{l=1}^{K}FN_l^r}.
+\label{eq:eval-macro-micro}
+\end{align}
+We set $F_1$ scores with zero denominators to zero.
+
+Complete Hamming loss measures the error over all instance--label
+pairs, whereas selective Hamming loss measures the error among
+accepted decisions:
+\begin{align}
+HL^c
+&=\frac{1}{N^*K}
+  \sum_{i=1}^{N^*}\sum_{l=1}^{K}
+  \mathbb{I}[\hat{y}_{il}^{c}\ne y_{il}],
+\nonumber\\
+HL^s
+&=\frac{
+  \sum_{i=1}^{N^*}\sum_{l=1}^{K}
+  a_{il}\mathbb{I}[\hat{y}_{il}^{s}\ne y_{il}]
+}{
+  \sum_{i=1}^{N^*}\sum_{l=1}^{K}a_{il}
+}.
+\label{eq:eval-hamming}
+\end{align}
+Coverage and rejection rate are defined by
+\begin{equation}
+\Cov=\frac{1}{N^*K}
+\sum_{i=1}^{N^*}\sum_{l=1}^{K}a_{il},
+\qquad
+\operatorname{Rej}=1-\Cov.
+\label{eq:eval-cov}
+\end{equation}
+Thus, coverage refers to the proportion of accepted instance--label
+pairs.
+
+Following the additive abstention-penalty formulation
+\citep{nguyen2020,nguyen2021multilabel}, we assign unit cost to an
+incorrect prediction and cost $c$ to an abstention. The resulting
+generalized loss is
+\begin{align}
+GL_c
+&=\frac{1}{N^*K}
+\sum_{i=1}^{N^*}\sum_{l=1}^{K}
+\left(
+a_{il}\mathbb{I}[\hat{y}_{il}^{s}\ne y_{il}]
++c(1-a_{il})
+\right)
+\nonumber\\
+&=\Cov\,HL^s+c(1-\Cov).
+\label{eq:eval-gl}
+\end{align}
+The second equality holds when $\Cov>0$.
+Under full abstention, $HL^s$ is undefined and $GL_c=c$;
+under full coverage, $GL_c$ equals the ordinary Hamming loss.
+For a fixed $c$, lower generalized loss indicates a smaller
+combined cost of prediction errors and abstentions.
+
+\subsubsection{Compared methods and base learners}
+
+We compare GSI-MLC-PA with three multi-label classification methods: Binary Relevance (BR) \citep{zhang2018binary}, Classifier Chains (CC) \citep{read2011classifier,read2021classifier}, and Multi-Label Classification with Partial Abstention (MLC-PA) \citep{nguyen2020,nguyen2021multilabel}. BR learns a separate binary classifier for each label using the input features. CC incorporates label dependencies by augmenting these features with preceding labels and performing sequential prediction. Both methods produce complete predictions. For MLC-PA, we use BR to estimate marginal label probabilities and apply the partial-abstention decision rule for Hamming loss with an additive cost $c$ per abstained label. For $0<c<1/2$, this rule uses thresholds $c$ and $1-c$. We also evaluate its complete-prediction version using a threshold of $0.5$. GSI-MLC-PA combines data-driven multilayer anchor discovery ($AL_1, \ldots, AL_T$), parallel contextual label prediction ($CL$) using zero-centered anchor probabilities, unified balanced-root Platt calibration, and prior-adjusted partial abstention with an OOF coverage guard.
+
+Each method is evaluated using logistic regression (LR), a calibrated linear support vector machine (SVM), and a multilayer perceptron (MLP) as base learners. These choices allow us to examine the methods with both linear and nonlinear probability estimators. For SVM, decision scores are converted into probabilities using Platt scaling with internal three-fold cross-validation. The configurations are summarized in \Cref{tab:base-learners}.
+
+\begin{table}[pos=H]
+\caption{Base learners and their configurations.}
+\label{tab:base-learners}
+\centering
+\small
+\begin{tabular}{@{}lp{0.72\textwidth}@{}}
+\toprule
+Base learner & Configuration \\
+\midrule
+LR
+& \texttt{LogisticRegression} with $L_2$ regularization,
+$C=1$, solver \texttt{liblinear}, a maximum of 1000
+iterations, and tolerance $10^{-3}$. \\[3pt]
+
+Calibrated linear SVM
+& \texttt{LinearSVC} with $C=1$, squared hinge loss,
+a maximum of 5000 iterations, and tolerance $10^{-3}$;
+Platt scaling with internal three-fold cross-validation. \\[3pt]
+
+MLP
+& Shared PyTorch binary MLP with one hidden layer of size $64$
+and ReLU activation; AdamW optimizer with learning rate $10^{-3}$
+and weight decay $10^{-3}$; $30$ training epochs; class-imbalance
+\texttt{pos\_weight} clamped at $10.0$; internal Platt sigmoid calibration. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Experimental protocol and parameter settings}
+We evaluate all methods using outer five-fold multilabel stratified cross-validation, fitting a \texttt{MaxAbsScaler} strictly on each outer training fold. Because multilayer anchor discovery adapts its linear thresholds $\tau_t = \mu - (t-1)\sigma$ directly from the Stage-1 viable OOF selective $F_1$ distribution above the theoretical $0.50$ signal-to-noise breakeven floor and stops naturally without a preset depth cap, GSI-MLC-PA requires no dataset-specific anchor threshold tuning and exposes only two problem-level hyperparameters: the abstention cost $c$ and the minimum OOF coverage target $\gamma_{\min}$. Internal OOF probability estimation uses five-fold stratified cross-validation. Per-label balanced-root Platt calibration uses fixed regularization weights $\lambda_\alpha = 0.20$ and $\lambda_\beta = 0.02$. The OOF coverage guard targets $\gamma_{\min} = 0.70$ on the outer training data with at most $G = 50$ contraction updates.
+
+The abstention cost specifies the error--abstention trade-off \citep{nguyen2021multilabel}. We fix $c=0.30$ for both abstaining methods, assigning abstention 30\% of the unit misclassification cost. These values define the experimental configuration; their optimality is not established by the reported comparisons.
+
+\subsection{Results}\label{subsec:results}
+
+\subsubsection{Structural Sparsity and Multilayer Partition Distribution}\label{subsubsec:label-partition}
+
+We first examine the sparse layered structures discovered by GSI-MLC-PA. Unlike standard Classifier Chains (CC) that enforce an arbitrary, fully connected sequential ordering across all $K$ labels, GSI-MLC-PA applies data-driven multilayer anchor peeling ($\tau_t = \mu - (t-1)\sigma$ above the $0.50$ floor) to stratify labels into Anchor Layers ($AL_1,\ldots,AL_T$) and Contextual Labels ($CL$). \Cref{tab:partition} reports the realized layer depths, partition sizes, and anchor proportions across the 10 benchmark datasets over 5 folds (using Logistic Regression).
+
+\begin{table}[pos=H]
+\centering
+\small
+\caption{Statistics of the realized anchor depth $T$, layer sizes, and $AL$/$CL$ proportions across 10 benchmark datasets (averaged over 5 folds using Logistic Regression).}
+\label{tab:partition}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Dataset} & \textbf{Total $K$} & \textbf{Depth $T$} & \textbf{$|AL|$} & \textbf{$|CL|$} & \textbf{$AL$ Prop.\ (\%)} & \textbf{$CL$ Prop.\ (\%)} & \textbf{Mean Layer Breakdown \& Consistent $AL_1$ Anchors} \\
+\midrule
+\texttt{emotions}        & 6  & 2.4 $\pm$ 0.5 & 4.8 $\pm$ 0.4 & 1.2 $\pm$ 0.4 & 80.0\% & 20.0\% & $L_1{:}3.0,\; L_2{:}1.4,\; L_3{:}0.4$; $AL_1 \supseteq \{2, 3, 5\}$ in all folds \\
+\texttt{scene}           & 6  & 2.2 $\pm$ 0.4 & 5.0 $\pm$ 0.0 & 1.0 $\pm$ 0.0 & 83.3\% & 16.7\% & $L_1{:}3.4,\; L_2{:}1.4,\; L_3{:}0.2$; $AL_1 \supseteq \{1, 2, 3\}$ in all folds \\
+\texttt{music}           & 6  & 2.4 $\pm$ 0.5 & 4.8 $\pm$ 0.4 & 1.2 $\pm$ 0.4 & 80.0\% & 20.0\% & $L_1{:}2.8,\; L_2{:}1.6,\; L_3{:}0.4$; $AL_1 \supseteq \{2, 3\}$ in all folds \\
+\texttt{gpositivepseaac} & 4  & 1.0 $\pm$ 0.0 & 1.6 $\pm$ 0.5 & 2.4 $\pm$ 0.5 & 40.0\% & 60.0\% & $L_1{:}1.6$; $AL_1 \supseteq \{2\}$ in all folds \\
+\texttt{genbase}         & 27 & 3.2 $\pm$ 1.3 & 18.0 $\pm$ 1.4& 9.0 $\pm$ 1.4 & 66.7\% & 33.3\% & $L_1{:}14.8,\; L_2{:}1.6,\; L_{3+}{:}1.6$; 12 core families in $AL_1$ \\
+\midrule
+\texttt{chd49}           & 6  & 1.2 $\pm$ 0.4 & 2.2 $\pm$ 0.4 & 3.8 $\pm$ 0.4 & 36.7\% & 63.3\% & $L_1{:}2.0,\; L_2{:}0.2$; $AL_1 \supseteq \{0, 5\}$ in all folds \\
+\texttt{yeast}           & 14 & 2.0 $\pm$ 0.0 & 5.2 $\pm$ 0.4 & 8.8 $\pm$ 0.4 & 37.1\% & 62.9\% & $L_1{:}2.8,\; L_2{:}2.4$; $AL_1 \supseteq \{11, 12\}$ in all folds \\
+\texttt{viruspseaac}     & 6  & 1.4 $\pm$ 0.5 & 1.4 $\pm$ 0.5 & 4.6 $\pm$ 0.5 & 23.3\% & 76.7\% & $L_1{:}1.0,\; L_2{:}0.4$; $AL_1 = \{0\}$ in all folds \\
+\texttt{plantpseaac}     & 12 & 0.0 $\pm$ 0.0 & 0.0 $\pm$ 0.0 & 12.0 $\pm$ 0.0& 0.0\%  & 100.0\%& $\varnothing$ (sparse positives, $\bar{\pi}=0.0899$; no label $\ge 0.50$) \\
+\texttt{humanpseaac}     & 14 & 0.0 $\pm$ 0.0 & 0.0 $\pm$ 0.0 & 14.0 $\pm$ 0.0& 0.0\%  & 100.0\%& $\varnothing$ (severe imbalance, $\bar{\pi}=0.0847, \mathrm{MeanIR}=15.29$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The empirical partition distributions in \Cref{tab:partition} provide three structural findings:
+\begin{enumerate}
+    \item Self-adapting hierarchical depth: Without any preset depth cap or fixed anchor threshold, the realized depth $T$ adapts naturally to each domain's predictability spectrum—forming compact single-layer or shallow hierarchies on \texttt{gpositivepseaac} ($T=1.0$), \texttt{chd49} ($T=1.2$), and \texttt{viruspseaac} ($T=1.4$), two-to-three-layer cascades on \texttt{yeast} ($T=2.0$), \texttt{scene} ($T=2.2$), \texttt{emotions} ($T=2.4$), and \texttt{music} ($T=2.4$), and deeper multi-tier stratification on high-dimensional \texttt{genbase} ($T=3.2$, $K=27$).
+    \item Progressive contextual unlocking across layers: On moderately dependent domains such as \texttt{yeast}, primary anchors $\{11, 12\}$ enter $AL_1$ ($2.8$ labels/fold) and supply context that allows intermediate labels (such as $\{0, 2, 3\}$) to qualify for $AL_2$ ($2.4$ labels/fold), raising total anchor coverage to $37.1\%$ while reserving the $8.8$ hardest labels for $CL$. Similarly, on \texttt{emotions}, \texttt{scene}, and \texttt{music}, $80.0\%$--$83.3\%$ of labels organize cleanly into $2$--$3$ parallel anchor waves feeding the remaining $1$--$2$ most ambiguous contextual labels.
+    \item Safe fallback under severe class imbalance: On datasets with sparse positives and high imbalance (\texttt{plantpseaac} with $\bar{\pi}=0.0899$ and \texttt{humanpseaac} with $\bar{\pi}=0.0847, \mathrm{MeanIR}=15.29$), no label reaches the $0.50$ signal-to-noise breakeven floor. Consequently, GSI-MLC-PA stops immediately with $T=0$, assigns all labels to $CL$ ($100\%$), and directly reuses the Stage-1 OOF probabilities without redundant cross-validation, preventing unreliable probability estimates from propagating as label context.
+\end{enumerate}
+
+\subsubsection{Reported Performance and Coverage by Label Group}\label{subsubsec:decomposition}
+
+\Cref{tab:main_results} breaks down the predictive quality of the accumulated anchor layers ($AL$) and residual contextual group ($CL$) under GSI-MLC-PA, reporting Selective Macro-$F_1$ on $AL$ and $CL$, their absolute contributions, relative contribution shares, performance gap $\Delta(CL - AL)$, and decision coverages.
+
+\begin{table}[pos=H]
+\centering
+\small
+\caption{Selective Macro-$F_1$ performance decomposition, absolute contribution, contribution share, and decision coverage across 10 benchmark datasets (GSI-MLC-PA with Logistic Regression).}
+\label{tab:main_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+\multirow{2}{*}{\textbf{Dataset}} & \multicolumn{3}{c}{\textbf{Selective Macro-$F_1$}} & \multicolumn{2}{c}{\textbf{Absolute Contribution}} & \multicolumn{2}{c}{\textbf{Contribution Share}} & \multirow{2}{*}{\shortstack{\textbf{Gap}\\\textbf{$\Delta(CL - AL)$}}} & \multicolumn{2}{c}{\textbf{Coverage (\%)}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){10-11}
+ & \textbf{$AL$} & \textbf{$CL$} & \textbf{Overall} & \textbf{Contrib $AL$} & \textbf{Contrib $CL$} & \textbf{Share $AL$} & \textbf{Share $CL$} & & \textbf{Cov $AL$} & \textbf{Cov $CL$} \\
+\midrule
+\texttt{emotions}        & 0.7875 & 0.6051 & 0.7529 & 0.6307 & 0.1222 & 83.8\% & 16.2\% & -0.1824 & 74.4\% & 71.0\% \\
+\texttt{scene}           & 0.8298 & 0.6847 & 0.8056 & 0.6915 & 0.1141 & 85.8\% & 14.2\% & -0.1451 & 76.2\% & 70.7\% \\
+\texttt{music}           & 0.8039 & 0.5978 & 0.7660 & 0.6425 & 0.1235 & 83.9\% & 16.1\% & -0.2061 & 73.6\% & 70.4\% \\
+\texttt{gpositivepseaac} & 0.8151 & 0.5832 & 0.6673 & 0.3229 & 0.3444 & 48.4\% & 51.6\% & -0.2319 & 76.6\% & 72.2\% \\
+\texttt{genbase}         & 0.9389 & 0.2827 & 0.7202 & 0.6239 & 0.0963 & 86.6\% & 13.4\% & -0.6562 & 97.3\% & 83.3\% \\
+\midrule
+\texttt{chd49}           & 0.7123 & 0.4480 & 0.5451 & 0.2595 & 0.2856 & 47.6\% & 52.4\% & -0.2643 & 54.4\% & 68.2\% \\
+\texttt{yeast}           & 0.7544 & 0.3244 & 0.4843 & 0.2799 & 0.2044 & 57.8\% & 42.2\% & -0.4300 & 65.7\% & 68.1\% \\
+\texttt{viruspseaac}     & 0.9240 & 0.4144 & 0.5244 & 0.2080 & 0.3164 & 39.7\% & 60.3\% & -0.5097 & 90.1\% & 73.3\% \\
+\texttt{plantpseaac}     & --     & 0.2620 & 0.2620 & 0.0000 & 0.2620 & 0.0\%  & 100.0\%& --      & --     & 71.4\% \\
+\texttt{humanpseaac}     & --     & 0.2245 & 0.2245 & 0.0000 & 0.2245 & 0.0\%  & 100.0\%& --      & --     & 71.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The decomposition metrics illustrate how the layered structure separates anchor reliability from residual contextual refinement:
+\begin{itemize}
+    \item High predictability across peeled anchor layers ($AL$): Even after expanding $AL$ to include secondary layers ($AL_2, AL_3$), accumulated anchor labels maintain high Selective Macro-$F_1$ across domains—$0.9389$ on \texttt{genbase}, $0.9240$ on \texttt{viruspseaac}, $0.8298$ on \texttt{scene}, $0.8151$ on \texttt{gpositivepseaac}, $0.8039$ on \texttt{music}, $0.7875$ on \texttt{emotions}, and $0.7544$ on \texttt{yeast}. Passing their zero-centered probabilities forward provides informative soft context without cascading hard binary mistakes.
+    \item Focused contextual modeling on the hardest $CL$ leaves: Because intermediate labels are peeled into $AL_2$ and $AL_3$, the residual set $CL$ isolates the genuinely hardest or rarest labels, reflected by negative gaps $\Delta(CL - AL)$ ranging from $-0.1451$ (\texttt{scene}) to $-0.6562$ (\texttt{genbase}). Even on these hardest residual labels, conditioning on all accumulated anchor layers yields Selective Macro-$F_1$ of $0.6847$ on \texttt{scene}, $0.6051$ on \texttt{emotions}, and $0.5978$ on \texttt{music}.
+    \item Domain-dependent contribution shares: On multi-tier feature-informative datasets, peeled anchor layers account for the majority of overall Selective Macro-$F_1$ ($86.6\%$ in \texttt{genbase}, $85.8\%$ in \texttt{scene}, $83.9\%$ in \texttt{music}, $83.8\%$ in \texttt{emotions}, and $57.8\%$ in \texttt{yeast}). Conversely, on more imbalanced or small-sample datasets with shallow peeling, $CL$ retains the primary share ($51.6\%$ in \texttt{gpositivepseaac}, $52.4\%$ in \texttt{chd49}, $60.3\%$ in \texttt{viruspseaac}, and $100.0\%$ in \texttt{plantpseaac} and \texttt{humanpseaac}).
+    \item Balanced decision coverage across groups: Both groups maintain comparable decision coverage across datasets ($74.4\%$ vs.\ $71.0\%$ in \texttt{emotions}; $73.6\%$ vs.\ $70.4\%$ in \texttt{music}; $65.7\%$ vs.\ $68.1\%$ in \texttt{yeast}), confirming that selective gains are not obtained by disproportionately abstaining on one label group.
+\end{itemize}
+
+\subsubsection{Performance Comparison Across Base Learner Paradigms}\label{subsubsec:base-learners}
+
+We evaluate whether the advantages of GSI-MLC-PA hold independently of the base classifier architecture. We compare four competing paradigms across three distinct base learner families:
+\begin{enumerate}
+    \item \textbf{Binary Relevance (BR):} The standard conditional label independence baseline.
+    \item \textbf{Classifier Chains (CC):} The canonical dense chain rule baseline with greedy inference.
+    \item \textbf{MLC-PA:} Binary Relevance augmented with standard Chow symmetric abstention ($[\tau_0, \tau_1] = [c, 1-c] = [0.30, 0.70]$).
+    \item \textbf{GSI-MLC-PA (Proposed):} Our complete sparse classifier chain framework.
+\end{enumerate}
+
+\Cref{tab:base_learners} summarizes the performance averaged across all 10 datasets under Logistic Regression, Calibrated Linear SVM, and Multi-Layer Perceptrons (MLP).
+
+\begin{table}[pos=H]
+\centering
+\caption{Average performance comparison across base learner families (Logistic Regression, Linear SVM with Platt scaling, Multi-Layer Perceptron) among the four multi-label classifiers.}
+\label{tab:base_learners}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccr}
+\toprule
+\textbf{Base Learner} & \textbf{Model} & \textbf{Selective Macro-$F_1$} & \textbf{Coverage (\%)} & \textbf{Subset Accuracy} & \textbf{Hamming Loss ($\downarrow$)} & \textbf{Sel.\ Hamming ($\downarrow$)} & \textbf{Gen.\ Loss ($\downarrow$)} & \textbf{Selective Micro-$F_1$} \\
+\midrule
+\multirow{4}{*}{Logistic Regression} 
+ & BR & 0.4645 & 100.0\% & 0.3471 & \textbf{0.1520} & 0.1520 & 0.1520 & 0.5881 \\
+ & CC & 0.4806 & 100.0\% & \textbf{0.4132} & 0.1603 & 0.1603 & 0.1603 & 0.6105 \\
+ & MLC-PA & 0.4560 & 81.9\% & 0.3471 & \textbf{0.1520} & \textbf{0.1033} & \textbf{0.1334} & 0.6099 \\
+ & \textbf{GSI-MLC-PA} & \textbf{0.5752} & 73.8\% & 0.3686 & 0.1565 & 0.1414 & 0.1785 & \textbf{0.6868} \\
+\midrule
+\multirow{4}{*}{Linear SVM (Platt)} 
+ & BR & 0.4044 & 100.0\% & 0.2940 & 0.1549 & 0.1549 & 0.1549 & 0.5122 \\
+ & CC & 0.4472 & 100.0\% & \textbf{0.3826} & 0.1635 & 0.1635 & 0.1635 & 0.5785 \\
+ & MLC-PA & 0.3796 & 78.1\% & 0.2940 & 0.1549 & \textbf{0.0946} & \textbf{0.1341} & 0.5382 \\
+ & \textbf{GSI-MLC-PA} & \textbf{0.5262} & 70.4\% & 0.3397 & \textbf{0.1546} & 0.1321 & 0.1754 & \textbf{0.6555} \\
+\midrule
+\multirow{4}{*}{MLP (Neural Net)} 
+ & BR & 0.3877 & 100.0\% & 0.2615 & \textbf{0.1644} & 0.1644 & 0.1644 & 0.5255 \\
+ & CC & 0.4162 & 100.0\% & 0.3028 & 0.1646 & 0.1646 & 0.1646 & 0.5552 \\
+ & MLC-PA & 0.3686 & 80.4\% & 0.2615 & \textbf{0.1644} & \textbf{0.1108} & \textbf{0.1417} & 0.5370 \\
+ & \textbf{GSI-MLC-PA} & \textbf{0.5441} & 71.8\% & \textbf{0.3289} & 0.1659 & 0.1474 & 0.1857 & \textbf{0.6745} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The comparative results in \Cref{tab:base_learners} reveal three main findings:
+\begin{enumerate}
+    \item Dense CC gains and vulnerabilities: Compared to independent BR, standard CC achieves higher Subset Accuracy across all three learner families ($0.4132$ vs.\ $0.3471$ in Logistic; $0.3826$ vs.\ $0.2940$ in SVM; $0.3028$ vs.\ $0.2615$ in MLP) and modest gains in Macro-$F_1$ ($0.4806$ vs.\ $0.4645$ in Logistic; $0.4472$ vs.\ $0.4044$ in SVM; $0.4162$ vs.\ $0.3877$ in MLP). This confirms that capturing inter-label dependencies is beneficial. However, CC systematically incurs worse Hamming Loss ($0.1603$ vs.\ $0.1520$ in Logistic; $0.1635$ vs.\ $0.1549$ in SVM; $0.1646$ vs.\ $0.1644$ in MLP), reflecting error propagation along the chain when early classifiers make mistaken discrete commitments.
+    \item Limitations of symmetric Chow abstention under imbalance: Although standard MLC-PA reduces Selective Hamming Loss ($0.1033$ in Logistic, $0.0946$ in SVM, $0.1108$ in MLP) and achieves the lowest Hamming-based Generalized Loss ($0.1334$--$0.1417$) because its symmetric thresholds $[c, 1-c]$ directly target additive Hamming risk, its Selective Macro-$F_1$ degrades relative to BR across all learners ($0.4560$ vs.\ $0.4645$ in Logistic; $0.3796$ vs.\ $0.4044$ in SVM; $0.3686$ vs.\ $0.3877$ in MLP). As noted in \Cref{subsec:cc-disadvantages}, fixed symmetric intervals $[0.30, 0.70]$ discard true positives on minority labels whose posterior probabilities rarely reach $0.70$, causing recall degradation.
+    \item Consistent selective $F_1$ gains of GSI-MLC-PA across base learners: GSI-MLC-PA improves both Selective Macro-$F_1$ and Selective Micro-$F_1$ across all three learner families:
+    \begin{itemize}
+        \item Under \textit{Logistic Regression}, Selective Macro-$F_1$ increases from $0.4560$ (MLC-PA) and $0.4806$ (CC) to $0.5752$ ($+9.46$ percentage points over CC), while Selective Micro-$F_1$ reaches $0.6868$.
+        \item Under \textit{Linear SVM}, Selective Macro-$F_1$ increases from $0.3796$ (MLC-PA) and $0.4472$ (CC) to $0.5262$ ($+7.90$ percentage points over CC), Selective Micro-$F_1$ reaches $0.6555$, and complete Hamming Loss is the lowest among all four models ($0.1546$).
+        \item Under \textit{MLP}, Selective Macro-$F_1$ increases from $0.3686$ (MLC-PA) and $0.4162$ (CC) to $0.5441$ ($+12.79$ percentage points over CC), Selective Micro-$F_1$ reaches $0.6745$, and Subset Accuracy reaches $0.3289$ (highest among the four methods).
+    \end{itemize}
+    Across learners, GSI-MLC-PA incurs a higher Hamming-based Generalized Loss ($0.1754$--$0.1857$) than MLC-PA ($0.1334$--$0.1417$) because prior-adjusted thresholds trade additional abstentions and minority-class positive predictions for large improvements in positive-class $F_1$. These results indicate that the gains of GSI-MLC-PA hold consistently across linear, margin-based, and neural base learners.
+\end{enumerate}
+
+\subsubsection{Detailed Macro-\texorpdfstring{$F_1$}{F1} Comparison Across Benchmark Configurations}\label{subsubsec:detailed-f1}
+
+\Cref{tab:f1_results} provides the comprehensive dataset-by-dataset comparison of Complete (C) and Selective (S) Macro-$F_1$ across all 30 configurations (10 datasets $\times$ 3 base learners).
+
+\begin{table}[pos=H]
+\centering
+\scriptsize
+\caption{Complete (C) and Selective (S) Macro-$F_1$ comparison (Mean $\pm$ Std over 5 folds) across 10 benchmark datasets and 3 base classifier families.}
+\label{tab:f1_results}
+\begin{tabular}{llcccccc}
+\toprule
+\multirow{2}{*}{\textbf{Dataset}} & \multirow{2}{*}{\textbf{Base Learner}} & \multirow{2}{*}{\textbf{BR}} & \multirow{2}{*}{\textbf{CC}} & \multicolumn{2}{c}{\textbf{MLC-PA}} & \multicolumn{2}{c}{\textbf{GSI-MLC-PA}} \\
+\cmidrule(lr){5-6} \cmidrule(lr){7-8}
+ & & & & \textbf{C} & \textbf{S} & \textbf{C} & \textbf{S} \\
+\midrule
+\multirow{3}{*}{\texttt{emotions}}
+ & Logistic Regression & 0.5972 $\pm$ 0.015 & 0.5932 $\pm$ 0.022 & 0.5972 $\pm$ 0.015 & 0.6172 $\pm$ 0.025 & 0.6714 $\pm$ 0.017 & \textbf{0.7529} $\pm$ 0.027 \\
+ & Linear SVM (Platt)  & 0.5726 $\pm$ 0.018 & 0.5618 $\pm$ 0.020 & 0.5726 $\pm$ 0.018 & 0.5670 $\pm$ 0.048 & 0.6420 $\pm$ 0.015 & \textbf{0.7453} $\pm$ 0.030 \\
+ & MLP (Neural Net)    & 0.4745 $\pm$ 0.039 & 0.5068 $\pm$ 0.034 & 0.4745 $\pm$ 0.039 & 0.4737 $\pm$ 0.048 & 0.5923 $\pm$ 0.037 & \textbf{0.7018} $\pm$ 0.034 \\
+\midrule
+\multirow{3}{*}{\texttt{scene}}
+ & Logistic Regression & 0.6994 $\pm$ 0.023 & 0.7234 $\pm$ 0.021 & 0.6994 $\pm$ 0.023 & 0.7431 $\pm$ 0.019 & 0.7250 $\pm$ 0.017 & \textbf{0.8056} $\pm$ 0.016 \\
+ & Linear SVM (Platt)  & 0.5968 $\pm$ 0.006 & 0.6776 $\pm$ 0.018 & 0.5968 $\pm$ 0.006 & 0.5700 $\pm$ 0.010 & 0.7052 $\pm$ 0.024 & \textbf{0.7984} $\pm$ 0.025 \\
+ & MLP (Neural Net)    & 0.5632 $\pm$ 0.012 & 0.5862 $\pm$ 0.021 & 0.5632 $\pm$ 0.012 & 0.5444 $\pm$ 0.018 & 0.6471 $\pm$ 0.010 & \textbf{0.7410} $\pm$ 0.013 \\
+\midrule
+\multirow{3}{*}{\texttt{yeast}}
+ & Logistic Regression & 0.3748 $\pm$ 0.009 & 0.4017 $\pm$ 0.007 & 0.3748 $\pm$ 0.009 & 0.3585 $\pm$ 0.005 & 0.4219 $\pm$ 0.008 & \textbf{0.4843} $\pm$ 0.009 \\
+ & Linear SVM (Platt)  & 0.3260 $\pm$ 0.001 & 0.3829 $\pm$ 0.004 & 0.3260 $\pm$ 0.001 & 0.2924 $\pm$ 0.006 & 0.3678 $\pm$ 0.008 & \textbf{0.4275} $\pm$ 0.015 \\
+ & MLP (Neural Net)    & 0.3227 $\pm$ 0.011 & 0.3572 $\pm$ 0.007 & 0.3227 $\pm$ 0.011 & 0.3019 $\pm$ 0.015 & 0.3831 $\pm$ 0.014 & \textbf{0.4543} $\pm$ 0.017 \\
+\midrule
+\multirow{3}{*}{\texttt{plantpseaac}}
+ & Logistic Regression & 0.1410 $\pm$ 0.023 & 0.1715 $\pm$ 0.020 & 0.1410 $\pm$ 0.023 & 0.0975 $\pm$ 0.035 & 0.2033 $\pm$ 0.017 & \textbf{0.2620} $\pm$ 0.024 \\
+ & Linear SVM (Platt)  & 0.0557 $\pm$ 0.039 & 0.1261 $\pm$ 0.015 & 0.0557 $\pm$ 0.039 & 0.0149 $\pm$ 0.020 & 0.1150 $\pm$ 0.030 & \textbf{0.1807} $\pm$ 0.046 \\
+ & MLP (Neural Net)    & 0.1503 $\pm$ 0.034 & 0.1686 $\pm$ 0.026 & 0.1503 $\pm$ 0.034 & 0.1089 $\pm$ 0.016 & 0.2076 $\pm$ 0.013 & \textbf{0.2785} $\pm$ 0.021 \\
+\midrule
+\multirow{3}{*}{\texttt{humanpseaac}}
+ & Logistic Regression & 0.1124 $\pm$ 0.012 & 0.1397 $\pm$ 0.006 & 0.1124 $\pm$ 0.012 & 0.0869 $\pm$ 0.009 & 0.1711 $\pm$ 0.008 & \textbf{0.2245} $\pm$ 0.016 \\
+ & Linear SVM (Platt)  & 0.0138 $\pm$ 0.004 & 0.0790 $\pm$ 0.007 & 0.0138 $\pm$ 0.004 & 0.0014 $\pm$ 0.001 & 0.0646 $\pm$ 0.007 & \textbf{0.1231} $\pm$ 0.011 \\
+ & MLP (Neural Net)    & 0.0946 $\pm$ 0.006 & 0.1186 $\pm$ 0.006 & 0.0946 $\pm$ 0.006 & 0.0407 $\pm$ 0.007 & 0.1530 $\pm$ 0.006 & \textbf{0.2013} $\pm$ 0.006 \\
+\midrule
+\multirow{3}{*}{\texttt{chd49}}
+ & Logistic Regression & 0.5103 $\pm$ 0.034 & 0.5073 $\pm$ 0.009 & 0.5103 $\pm$ 0.034 & 0.5242 $\pm$ 0.016 & 0.5194 $\pm$ 0.034 & \textbf{0.5451} $\pm$ 0.032 \\
+ & Linear SVM (Platt)  & 0.3830 $\pm$ 0.036 & 0.4495 $\pm$ 0.054 & 0.3830 $\pm$ 0.036 & 0.3009 $\pm$ 0.025 & \textbf{0.4624} $\pm$ 0.025 & 0.4236 $\pm$ 0.077 \\
+ & MLP (Neural Net)    & 0.4864 $\pm$ 0.019 & 0.4928 $\pm$ 0.015 & 0.4864 $\pm$ 0.019 & 0.4655 $\pm$ 0.027 & 0.5126 $\pm$ 0.016 & \textbf{0.5402} $\pm$ 0.013 \\
+\midrule
+\multirow{3}{*}{\texttt{music}}
+ & Logistic Regression & 0.6067 $\pm$ 0.020 & 0.6031 $\pm$ 0.015 & 0.6067 $\pm$ 0.020 & 0.6375 $\pm$ 0.023 & 0.6783 $\pm$ 0.031 & \textbf{0.7660} $\pm$ 0.031 \\
+ & Linear SVM (Platt)  & 0.5664 $\pm$ 0.011 & 0.5668 $\pm$ 0.019 & 0.5664 $\pm$ 0.011 & 0.5955 $\pm$ 0.015 & 0.6539 $\pm$ 0.038 & \textbf{0.7536} $\pm$ 0.053 \\
+ & MLP (Neural Net)    & 0.5184 $\pm$ 0.050 & 0.5380 $\pm$ 0.027 & 0.5184 $\pm$ 0.050 & 0.4955 $\pm$ 0.040 & 0.5972 $\pm$ 0.029 & \textbf{0.6940} $\pm$ 0.035 \\
+\midrule
+\multirow{3}{*}{\texttt{gpositivepseaac}}
+ & Logistic Regression & 0.5535 $\pm$ 0.051 & 0.5791 $\pm$ 0.049 & 0.5535 $\pm$ 0.051 & 0.5370 $\pm$ 0.050 & 0.5922 $\pm$ 0.074 & \textbf{0.6673} $\pm$ 0.091 \\
+ & Linear SVM (Platt)  & 0.4748 $\pm$ 0.080 & 0.5283 $\pm$ 0.040 & 0.4748 $\pm$ 0.080 & 0.4640 $\pm$ 0.073 & 0.5333 $\pm$ 0.076 & \textbf{0.6324} $\pm$ 0.130 \\
+ & MLP (Neural Net)    & 0.5731 $\pm$ 0.024 & 0.5953 $\pm$ 0.063 & 0.5731 $\pm$ 0.024 & 0.5789 $\pm$ 0.048 & 0.6088 $\pm$ 0.062 & \textbf{0.6849} $\pm$ 0.067 \\
+\midrule
+\multirow{3}{*}{\texttt{genbase}}
+ & Logistic Regression & 0.6800 $\pm$ 0.020 & 0.7029 $\pm$ 0.040 & 0.6800 $\pm$ 0.020 & 0.6038 $\pm$ 0.033 & 0.7159 $\pm$ 0.017 & \textbf{0.7202} $\pm$ 0.016 \\
+ & Linear SVM (Platt)  & 0.7691 $\pm$ 0.026 & 0.7616 $\pm$ 0.017 & 0.7691 $\pm$ 0.026 & 0.7542 $\pm$ 0.022 & 0.7691 $\pm$ 0.026 & \textbf{0.7705} $\pm$ 0.028 \\
+ & MLP (Neural Net)    & 0.2999 $\pm$ 0.032 & 0.3777 $\pm$ 0.023 & 0.2999 $\pm$ 0.032 & 0.2583 $\pm$ 0.073 & 0.5829 $\pm$ 0.047 & \textbf{0.6254} $\pm$ 0.045 \\
+\midrule
+\multirow{3}{*}{\texttt{viruspseaac}}
+ & Logistic Regression & 0.3692 $\pm$ 0.025 & 0.3836 $\pm$ 0.039 & 0.3692 $\pm$ 0.025 & 0.3543 $\pm$ 0.043 & 0.4593 $\pm$ 0.039 & \textbf{0.5244} $\pm$ 0.068 \\
+ & Linear SVM (Platt)  & 0.2857 $\pm$ 0.010 & 0.3378 $\pm$ 0.045 & 0.2857 $\pm$ 0.010 & 0.2353 $\pm$ 0.073 & 0.3643 $\pm$ 0.042 & \textbf{0.4065} $\pm$ 0.049 \\
+ & MLP (Neural Net)    & 0.3937 $\pm$ 0.055 & 0.4208 $\pm$ 0.034 & 0.3937 $\pm$ 0.055 & 0.4179 $\pm$ 0.030 & 0.4547 $\pm$ 0.027 & \textbf{0.5191} $\pm$ 0.045 \\
+\midrule
+\multicolumn{2}{l}{\textbf{Global Average (All 30 Configs)}} & 0.4188 & 0.4480 & 0.4188 & 0.4014 & 0.4858 & \textbf{0.5485} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The configuration-level results in \Cref{tab:f1_results} support two main conclusions:
+\begin{enumerate}
+    \item Complete prediction improvement: Even under full-coverage mode (C), GSI-MLC-PA achieves a global average Macro-$F_1$ of $0.4858$, outperforming both BR ($0.4188$, $+6.70$ percentage points) and standard CC ($0.4480$, $+3.78$ percentage points). This indicates that multilayer anchor probability context and unified balanced-root Platt calibration improve multi-label prediction even when binary decisions are required on every label.
+    \item Broad selective Macro-$F_1$ gains across configurations: When partial abstention (S) is enabled, GSI-MLC-PA increases global average Macro-$F_1$ from $0.4858$ to $0.5485$ ($+6.27$ percentage points), whereas MLC-PA drops from $0.4188$ to $0.4014$ ($-1.74$ percentage points) due to recall loss on minority classes. GSI-MLC-PA attains the highest selective Macro-$F_1$ in $29$ out of $30$ configurations (and the highest overall Macro-$F_1$ in all $30$ out of $30$, including \texttt{chd49} with Linear SVM where its complete mode reaches $0.4624$ vs.\ $0.4495$ for CC), with pronounced relative gains on imbalanced benchmarks:
+    \begin{itemize}
+        \item On \texttt{plantpseaac}, GSI-MLC-PA reaches $0.2620$ (Logistic), $0.1807$ (SVM), and $0.2785$ (MLP), compared to MLC-PA at $0.0975$, $0.0149$, and $0.1089$.
+        \item On \texttt{humanpseaac}, GSI-MLC-PA reaches $0.2245$ (Logistic), $0.1231$ (SVM), and $0.2013$ (MLP), compared to MLC-PA at $0.0869$, $0.0014$, and $0.0407$.
+        \item On \texttt{genbase} with MLP, BR achieves $0.2999$ and CC achieves $0.3777$, whereas GSI-MLC-PA reaches $0.5829$ in complete mode and $0.6254$ in selective mode.
+    \end{itemize}
+\end{enumerate}
+
+\subsubsection{Analysis of Decision Coverage and Reliability}\label{subsubsec:coverage}
+
+\Cref{tab:coverage_detailed} reports the test decision coverage rates across all 30 configurations. Complete classification models (BR and CC) operate at forced $100\%$ coverage by definition.
+
+\begin{table}[pos=H]
+\centering
+\scriptsize
+\caption{Detailed decision coverage (\%) across 10 benchmark datasets and 3 base classifier families.}
+\label{tab:coverage_detailed}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Dataset} & \textbf{Base Learner} & \textbf{BR} & \textbf{CC} & \textbf{MLC-PA} & \textbf{GSI-MLC-PA} \\
+\midrule
+\multirow{3}{*}{\texttt{emotions}} 
+ & Logistic Regression & 100.0\% & 100.0\% & 67.5\% & \textbf{73.5\%} \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & 67.1\% & \textbf{70.5\%} \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & 62.8\% & \textbf{68.7\%} \\
+\midrule
+\multirow{3}{*}{\texttt{scene}} 
+ & Logistic Regression & 100.0\% & 100.0\% & \textbf{88.7\%} & 75.3\% \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & \textbf{86.4\%} & 73.4\% \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & \textbf{83.5\%} & 72.5\% \\
+\midrule
+\multirow{3}{*}{\texttt{yeast}} 
+ & Logistic Regression & 100.0\% & 100.0\% & \textbf{75.6\%} & 67.2\% \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & \textbf{77.4\%} & 61.6\% \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & \textbf{73.6\%} & 61.9\% \\
+\midrule
+\multirow{3}{*}{\texttt{plantpseaac}} 
+ & Logistic Regression & 100.0\% & 100.0\% & \textbf{93.0\%} & 71.4\% \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & \textbf{94.5\%} & 66.2\% \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & \textbf{93.5\%} & 70.3\% \\
+\midrule
+\multirow{3}{*}{\texttt{humanpseaac}} 
+ & Logistic Regression & 100.0\% & 100.0\% & \textbf{92.2\%} & 71.0\% \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & \textbf{93.7\%} & 66.8\% \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & \textbf{92.2\%} & 71.9\% \\
+\midrule
+\multirow{3}{*}{\texttt{chd49}} 
+ & Logistic Regression & 100.0\% & 100.0\% & 63.0\% & \textbf{63.2\%} \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & 44.5\% & \textbf{50.5\%} \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & \textbf{62.3\%} & 62.2\% \\
+\midrule
+\multirow{3}{*}{\texttt{music}} 
+ & Logistic Regression & 100.0\% & 100.0\% & 68.9\% & \textbf{72.9\%} \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & 66.5\% & \textbf{70.1\%} \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & 65.1\% & \textbf{70.7\%} \\
+\midrule
+\multirow{3}{*}{\texttt{gpositivepseaac}} 
+ & Logistic Regression & 100.0\% & 100.0\% & \textbf{85.8\%} & 73.9\% \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & \textbf{81.0\%} & 71.2\% \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & \textbf{87.2\%} & 72.6\% \\
+\midrule
+\multirow{3}{*}{\texttt{genbase}} 
+ & Logistic Regression & 100.0\% & 100.0\% & \textbf{99.7\%} & 92.6\% \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & \textbf{100.0\%} & 99.3\% \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & \textbf{97.3\%} & 91.1\% \\
+\midrule
+\multirow{3}{*}{\texttt{viruspseaac}} 
+ & Logistic Regression & 100.0\% & 100.0\% & \textbf{84.3\%} & 76.7\% \\
+ & Linear SVM (Platt)  & 100.0\% & 100.0\% & 70.2\% & \textbf{74.0\%} \\
+ & MLP (Neural Net)    & 100.0\% & 100.0\% & \textbf{87.0\%} & 75.5\% \\
+\midrule
+\multicolumn{2}{l}{\textbf{Global Average (All 30 Configs)}} & 100.0\% & 100.0\% & \textbf{80.1\%} & 72.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Key observations regarding decision coverage and abstention behavior include:
+\begin{enumerate}
+    \item Calibrated coverage near the OOF target: Across all 30 experimental configurations, GSI-MLC-PA maintains a global average test coverage of $72.0\%$ (rejection rate of $28.0\%$), closely aligned with the training OOF target $\gamma_{\min} = 0.70$. Across individual configurations, coverage spans $50.5\%$ (\texttt{chd49} with SVM) to $99.3\%$ (\texttt{genbase} with SVM), avoiding extreme over-abstention.
+    \item Reduced cross-domain coverage variance compared to MLC-PA: While MLC-PA averages $80.1\%$ coverage globally, its coverage fluctuates widely from $44.5\%$ on \texttt{chd49} with SVM (abstaining on over $55\%$ of entries) to $97.3\%$--$100.0\%$ on \texttt{genbase} and $92.2\%$--$94.5\%$ on imbalanced protein datasets where it predominantly predicts the majority negative class. In contrast, GSI-MLC-PA yields consistent average coverage across base learners ($73.8\%$ for Logistic, $70.4\%$ for SVM, $71.8\%$ for MLP).
+    \item Controlled coverage--accuracy trade-off: By combining balanced-root Platt calibration with prior-adjusted thresholds and the OOF coverage guard, GSI-MLC-PA concentrates abstentions on ambiguous boundary instances while preserving over $70\%$ average decision coverage and achieving consistent Selective Macro-$F_1$ gains across all base learners.
+\end{enumerate}
+
+\section{Conclusion}\label{sec:Conclusion}
+
+In this paper, we have introduced Sparse Classifier Chains within the GSI-MLC-PA framework. Our proposal bridges two established multi-label classification paradigms: dense Classifier Chains (CC), which model inter-label dependencies at the cost of order sensitivity and error propagation, and Binary Relevance (BR), which is scalable but ignores label dependencies.
+
+Structurally, GSI-MLC-PA replaces the fully connected DAG assumption of canonical CC with a sparse multilayer anchor architecture governed by only two problem-level hyperparameters ($c$ and $\gamma_{\min}$). Using data-driven stratified cross-validation peeling with a linear mean--standard-deviation threshold decay ($\tau_t = \mu - (t-1)\sigma$ above the $0.50$ $F_1$ signal-to-noise breakeven floor), the method automatically stratifies labels into hierarchical Anchor Layers ($AL_1,\ldots,AL_T$) and residual Contextual Labels ($CL$) without requiring a hand-tuned anchor threshold or preset depth cap. Propagating zero-centered continuous posterior probabilities ($2p_{AL_{1:t}} - 1$) across layers mitigates train--inference exposure mismatch and avoids cascading discrete classification errors, while directly reusing OOF probabilities whenever peeling terminates with an empty promotion stage. To address probability miscalibration and recall collapse under class imbalance, GSI-MLC-PA applies unified per-label balanced-root Platt calibration followed by closed-form prior-adjusted decision intervals regulated by an OOF coverage guard.
+
+Empirical evaluations across 10 benchmark datasets and 3 base classifier families (logistic regression, calibrated linear SVM, and PyTorch MLP) support the main design choices:
+\begin{enumerate}
+    \item Self-adapting hierarchical sparsity: Data-driven multilayer peeling automatically adjusts both anchor thresholds and layer depth to each dataset and base learner, constructing $2$--$3+$ anchor tiers on multi-scale benchmarks (e.g., \texttt{genbase}, \texttt{yeast}, \texttt{scene}, \texttt{emotions}, \texttt{music}) while safely assigning all labels to $CL$ ($T=0$) on severely imbalanced benchmarks (\texttt{plantpseaac} and \texttt{humanpseaac}).
+    \item Consistent predictive gains without manual threshold tuning: Across all 30 configurations, GSI-MLC-PA improves complete-prediction Macro-$F_1$ to $0.4858$ (compared to $0.4480$ for CC and $0.4188$ for BR). Under partial abstention, Selective Macro-$F_1$ increases to $0.5485$, outperforming MLC-PA ($0.4014$) by $+14.71$ percentage points and achieving the highest Selective Macro-$F_1$ in $29$ out of $30$ configurations (and the highest overall Macro-$F_1$ in all $30$ out of $30$).
+    \item Controlled coverage and linear inference complexity: GSI-MLC-PA maintains an average test coverage of $72.0\%$ across all configurations without severe over-abstention. At inference time, evaluating $AL_1,\ldots,AL_T$ and $CL$ in $T+1$ parallel waves followed by per-label calibration requires strictly linear complexity $\mathcal{O}(K \cdot \mathcal{T}_{\text{base}})$, avoiding the exponential $\mathcal{O}(2^K)$ search of Probabilistic Classifier Chains and the $M$-fold overhead of Ensembles of Classifier Chains.
+\end{enumerate}
+
+Several avenues remain for future research. First, extending sparse multilayer classifier chains to extreme multi-label classification (XMLC) with thousands of labels would test the scalability of anchor-based sparsity. Second, investigating dynamic, instance-dependent anchor selection could improve adaptability on heterogeneous multi-label domains. Finally, extending the selective inference formulation to non-decomposable metrics, such as ranking loss and macro-averaged Jaccard index, represents a promising direction for robust multi-label learning.  
+
+
+% Numbered list
+% Use the style of numbering in square brackets.
+% If nothing is used, default style will be taken.
+%\begin{enumerate}[a)]
+%\item 
+%\item 
+%\item 
+%\end{enumerate}  
+
+% Unnumbered list
+%\begin{itemize}
+%\item 
+%\item 
+%\item 
+%\end{itemize}  
+
+% Description list
+%\begin{description}
+%\item[]
+%\item[] 
+%\item[] 
+%\end{description}  
+
+\clearpage %%Remove this from your manuscript
+
+
+% Uncomment and use as the case may be
+%\begin{theorem} 
+%\end{theorem}
+
+% Uncomment and use as the case may be
+%\begin{lemma} 
+%\end{lemma}
+
+%% The Appendices part is started with the command \appendix;
+%% appendix sections are then done as normal sections
+%% \appendix
+
+%% Loading bibliography style file
+%\bibliographystyle{model1-num-names}
+\bibliographystyle{cas-model2-names}
+
+% Loading bibliography database
+\bibliography{cas-refs}
+
+% Biography
+%\bio{}
+% Here goes the biography details.
+%\endbio
+
+%\bio{pic1}
+% Here goes the biography details.
+%\endbio
+
+\end{document}

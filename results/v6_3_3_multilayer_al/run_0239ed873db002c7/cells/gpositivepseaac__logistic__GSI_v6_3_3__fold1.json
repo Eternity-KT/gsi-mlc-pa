@@ -1,0 +1,191 @@
+{
+  "key": {
+    "Dataset": "gpositivepseaac",
+    "Base_Learner": "logistic",
+    "Model": "GSI_v6_3_3",
+    "Fold": 1,
+    "Seed": 42
+  },
+  "metrics": {
+    "Full_Macro_F1": 0.5750786163522013,
+    "Full_Micro_F1": 0.75,
+    "Full_Example_F1": 0.7243589743589743,
+    "Hamming_Loss": 0.125,
+    "Subset_Accuracy": 0.6730769230769231,
+    "Selective_Macro_F1": 0.6251522014416521,
+    "Selective_Micro_F1": 0.8214285714285714,
+    "Selective_Hamming_Loss": 0.09803921568627451,
+    "Generalized_Loss": 0.15144230769230768,
+    "Coverage": 0.7355769230769231,
+    "ABS": 0.625,
+    "AABS": 0.2644230769230769,
+    "AL_Label_Count": 1,
+    "AL_Coverage": 0.7307692307692307,
+    "AL_Selective_Macro_F1": 0.8813559322033898,
+    "CL_Label_Count": 3,
+    "CL_Coverage": 0.7371794871794872,
+    "CL_Selective_Macro_F1": 0.5397509578544061,
+    "Fit_Time_s": 0.2926932999998826,
+    "Predict_Time_s": 0.0029369000003498513
+  },
+  "per_label": [
+    {
+      "Label": 0,
+      "Label_Name": "Cell_membrane",
+      "Group": "CL",
+      "Train_Positives": 140,
+      "Train_Negatives": 275,
+      "Test_Positives": 34,
+      "Test_Negatives": 70,
+      "TP": 24,
+      "FP": 6,
+      "FN": 4,
+      "TN": 47,
+      "Abstained_Positive": 6,
+      "Abstained_Negative": 17,
+      "Coverage": 0.7788461538461539,
+      "Selective_F1_Positive": 0.8275862068965517,
+      "Selective_F1_Negative": 0.9038461538461539,
+      "Full_F1": 0.75
+    },
+    {
+      "Label": 1,
+      "Label_Name": "Cell_wall",
+      "Group": "CL",
+      "Train_Positives": 14,
+      "Train_Negatives": 401,
+      "Test_Positives": 4,
+      "Test_Negatives": 100,
+      "TP": 0,
+      "FP": 3,
+      "FN": 0,
+      "TN": 73,
+      "Abstained_Positive": 4,
+      "Abstained_Negative": 24,
+      "Coverage": 0.7307692307692307,
+      "Selective_F1_Positive": 0.0,
+      "Selective_F1_Negative": 0.9798657718120806,
+      "Full_F1": 0.0
+    },
+    {
+      "Label": 2,
+      "Label_Name": "Cytoplasm",
+      "Group": "AL",
+      "Train_Positives": 167,
+      "Train_Negatives": 248,
+      "Test_Positives": 41,
+      "Test_Negatives": 63,
+      "TP": 26,
+      "FP": 4,
+      "FN": 3,
+      "TN": 43,
+      "Abstained_Positive": 12,
+      "Abstained_Negative": 16,
+      "Coverage": 0.7307692307692307,
+      "Selective_F1_Positive": 0.8813559322033898,
+      "Selective_F1_Negative": 0.9247311827956989,
+      "Full_F1": 0.8333333333333334
+    },
+    {
+      "Label": 3,
+      "Label_Name": "Extracell",
+      "Group": "CL",
+      "Train_Positives": 98,
+      "Train_Negatives": 317,
+      "Test_Positives": 25,
+      "Test_Negatives": 79,
+      "TP": 19,
+      "FP": 9,
+      "FN": 1,
+      "TN": 44,
+      "Abstained_Positive": 5,
+      "Abstained_Negative": 26,
+      "Coverage": 0.7019230769230769,
+      "Selective_F1_Positive": 0.7916666666666666,
+      "Selective_F1_Negative": 0.8979591836734694,
+      "Full_F1": 0.7169811320754716
+    }
+  ],
+  "thresholds": [
+    {
+      "Label": 0,
+      "Full_Threshold": 0.5,
+      "SAMG": false,
+      "tau_0": 0.23004093107867868,
+      "tau_1": 0.5,
+      "prior": 0.3373493975903614,
+      "beta": 0.6746987951807228,
+      "regime": "Rare_Negative",
+      "blend_weight": 0.6746987951807228,
+      "coverage_guard": true,
+      "empirical_coverage": 0.708433734939759
+    },
+    {
+      "Label": 1,
+      "Full_Threshold": 0.5,
+      "SAMG": false,
+      "tau_0": 0.13360393120393121,
+      "tau_1": 0.5,
+      "prior": 0.033734939759036145,
+      "beta": 0.06746987951807226,
+      "regime": "Rare_Negative",
+      "blend_weight": 0.06746987951807226,
+      "coverage_guard": true,
+      "empirical_coverage": 0.7108433734939759
+    },
+    {
+      "Label": 2,
+      "Full_Threshold": 0.5,
+      "SAMG": false,
+      "tau_0": 0.22396066160035757,
+      "tau_1": 0.6110820700470465,
+      "prior": 0.40240963855421685,
+      "beta": 0.8048192771084337,
+      "regime": "Rare_Negative",
+      "blend_weight": 0.8048192771084337,
+      "coverage_guard": false,
+      "empirical_coverage": 0.7927710843373494
+    },
+    {
+      "Label": 3,
+      "Full_Threshold": 0.5,
+      "SAMG": false,
+      "tau_0": 0.175942896935933,
+      "tau_1": 0.5,
+      "prior": 0.236144578313253,
+      "beta": 0.47228915662650595,
+      "regime": "Rare_Negative",
+      "blend_weight": 0.47228915662650595,
+      "coverage_guard": true,
+      "empirical_coverage": 0.7036144578313253
+    }
+  ],
+  "partitions": [
+    {
+      "Label": 0,
+      "Label_Name": "Cell_membrane",
+      "Group": "CL",
+      "AL_Layer": null
+    },
+    {
+      "Label": 1,
+      "Label_Name": "Cell_wall",
+      "Group": "CL",
+      "AL_Layer": null
+    },
+    {
+      "Label": 2,
+      "Label_Name": "Cytoplasm",
+      "Group": "AL",
+      "AL_Layer": 1
+    },
+    {
+      "Label": 3,
+      "Label_Name": "Extracell",
+      "Group": "CL",
+      "AL_Layer": null
+    }
+  ],
+  "prediction_sha256": "fa775bcdc93dfe203de7185b0f0218be9ba40dcabd8a3622c8218daf18e2d1df",
+  "warnings": []
+}
