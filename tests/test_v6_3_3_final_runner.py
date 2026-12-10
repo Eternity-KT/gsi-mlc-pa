@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "configs/v6_3_3_final.json").read_text(encoding="utf-8"))
 
 
-def test_final_defaults_minimal_three_hyperparameters():
+def test_final_defaults_minimal_two_hyperparameters():
     obsolete = (
+        "anchor_threshold",
         "mf_alpha",
         "residual_corr_threshold",
         "separation_aware",
@@ -36,7 +37,6 @@ def test_final_defaults_minimal_three_hyperparameters():
         assert key not in CONFIG["gsi_common"]
     model = make_model("GSI_v6_3_3", "logistic", 42, CONFIG)
     assert model.cost == 0.30
-    assert model.anchor_threshold == 0.75
     assert model.gamma_min == 0.70
     assert model.cv_folds == 5
 

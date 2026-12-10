@@ -1,38 +1,41 @@
-# TÀI LIỆU ĐẶC TẢ KỸ THUẬT: GSI-MLC-PA VỚI KIẾN TRÚC TỐI GIẢN 3 SIÊU THAM SỐ
+# TÀI LIỆU ĐẶC TẢ KỸ THUẬT: GSI-MLC-PA VỚI KIẾN TRÚC ĐA TẦNG NEO THÍCH NGHI (2 SIÊU THAM SỐ)
 
 **Tên dự án:** GSI-MLC-PA (Grouping & Selective Inference for Multi-Label Classification with Partial Abstention)  
 **Tập tin đặc tả:** `spec/spec_v6_3_3.md`  
-**Trạng thái:** Đặc tả kỹ thuật chính thức (Tối giản còn 3 siêu tham số cốt lõi: `cost`, `anchor_threshold`, `gamma_min`)
+**Trạng thái:** Đặc tả kỹ thuật cập nhật (Tối giản còn 2 siêu tham số bài toán: `cost`, `gamma_min`; ngưỡng bóc tách neo đa tầng tự động theo $\tau_t = \mu - (t - 1)\sigma$)
 
 ---
 
-## 1. Kiến Trúc Tổng Thể (4 Pha – 3 Siêu Tham Số Cốt Lõi)
+## 1. Kiến Trúc Tổng Thể (4 Pha – 2 Siêu Tham Số Bài Toán)
 
 ```mermaid
 flowchart TD
-    A["Tập huấn luyện In-Fold (X_train, Y_train)"] --> B["PHA 1: Phát hiện Nhãn Neo 1 Tầng (Single-Stage AL Discovery)<br/>Selective-F1_OOF(c) >= anchor_threshold"]
-    B --> C["Nối đặc trưng ngữ cảnh đối xứng tâm 0:<br/>X_context = [X, 2 * P_OOF(AL) - 1]"]
-    C --> D["PHA 2: Suy diễn Nhãn Ngữ Cảnh — Contextual Labels (CL)<br/>(Tái sử dụng OOF Pha 1 nếu AL rỗng)"]
+    A["Tập huấn luyện In-Fold (X_train, Y_train)"] --> B["PHA 1: Bóc tách Nhãn Neo Đa Tầng Thích Nghi (AL_1 -> ... -> AL_T)<br/>Sàn SNR=1 (0.50), ngưỡng tuyến tính tau_t = mu - (t - 1) * sigma"]
+    B --> C["Tích lũy đặc trưng ngữ cảnh đối xứng tâm 0:<br/>X^(t+1) = [X, 2 * P_OOF(AL_1:t) - 1]"]
+    C --> D["PHA 2: Suy diễn Nhãn Ngữ Cảnh — Contextual Labels (CL)<br/>(Tái sử dụng OOF ngay khi tầng dừng rỗng)"]
     B & D --> E["PHA 3: Hiệu chuẩn Căn bậc hai Đối xứng Thống nhất<br/>Unified Smooth Identity-Regularized Platt"]
     E --> F["PHA 4: Ngưỡng Bayes Đóng Không Tham Số + Sàn Độ Phủ gamma_min<br/>Đầu ra Y_pred in {-1, 0, 1}"]
 ```
 
-Toàn bộ mô hình chỉ sử dụng **3 siêu tham số điều khiển thuật toán/bài toán**:
+Toàn bộ mô hình chỉ sử dụng **2 siêu tham số xác định bài toán**:
 1. **`cost`** ($c \in (0, 0.5)$, mặc định `0.30`): Chi phí từ chối dự đoán theo định nghĩa bài toán Partial Abstention.
-2. **`anchor_threshold`** ($\tau_{\text{anc}}$, mặc định `0.75`): Ngưỡng $\text{Selective-F1}_{\text{OOF}}$ để phân tách Nhãn Neo (`AL`) và Nhãn Ngữ Cảnh (`CL`).
-3. **`gamma_min`** ($\gamma_{\min} \in [0, 1]$, mặc định `0.70`): Sàn độ phủ mục tiêu trên xác suất OOF huấn luyện ở tầng ra quyết định.
+2. **`gamma_min`** ($\gamma_{\min} \in [0, 1]$, mặc định `0.70`): Sàn độ phủ mục tiêu trên xác suất OOF huấn luyện ở tầng ra quyết định.
 
 ---
 
-## 2. Phân Tách 1 Tầng: Anchor Labels (`AL`) & Contextual Labels (`CL`)
+## 2. Bóc Tách Đa Tầng Thích Nghi: Anchor Layers (`AL_1, ..., AL_T`) & Contextual Labels (`CL`)
 
-1. **Pha 1 — Phát hiện Nhãn Neo 1 tầng ($\mathcal{L}_{\text{anc}}$, ký hiệu `AL`):**
-   - Đánh giá độc lập từng nhãn qua $K$-fold CV trên $X$ tại chi phí từ chối $c$.
-   - Nhãn đạt $\text{Selective-F1}_{\text{OOF}} \ge \tau_{\text{anc}}$ thuộc $\mathcal{L}_{\text{anc}}$; phần còn lại thuộc $\mathcal{L}_{\text{ctx}} = \mathcal{L} \setminus \mathcal{L}_{\text{anc}}$ (`CL`).
-2. **Pha 2 — Suy diễn Ngữ cảnh Tâm 0 ($\mathcal{L}_{\text{ctx}}$, ký hiệu `CL`):**
-   - Khi $\mathcal{L}_{\text{anc}} \neq \emptyset$: Chuẩn hóa đối xứng xác suất neo về $[-1, 1]$ quanh điểm trung lập $0$:
-     $$X_{\text{context}} = \big[\,X,\; 2\hat{P}(\mathcal{L}_{\text{anc}}) - 1\,\big]$$
-   - Khi $\mathcal{L}_{\text{anc}} = \emptyset$: $X_{\text{context}} = X$, tái sử dụng trực tiếp xác suất OOF từ Pha 1 mà không chạy lặp CV dư thừa.
+1. **Pha 1 — Bóc tách Nhãn Neo Đa Tầng ($\mathcal{L}_{\text{anc}} = AL_1 \cup \dots \cup AL_T$):**
+   - Khởi tạo tập ứng viên $\mathcal{R}_1 = \mathcal{L}$, $X^{(1)} = X$. Ở Vòng 1, đánh giá độc lập từng nhãn qua $K$-fold CV trên $X$ tại chi phí từ chối $c$ để thu $s_l^{(1)} = \text{Selective-F1}_{\text{OOF}}^{(1)}$.
+   - Lọc tập đạt sàn tín hiệu $\mathcal{V} = \{l \in \mathcal{L} : s_l^{(1)} \ge 0.50\}$ (điểm hòa vốn $F_1 \ge 0.50 \iff 2\text{TP} \ge \text{FP}+\text{FN}$). Nếu $\mathcal{V} = \emptyset$, dừng ngay ($AL = \emptyset$, $CL = \mathcal{L}$).
+   - Tính trung bình $\mu = \operatorname{mean}(\mathcal{V})$ và độ lệch chuẩn $\sigma = \operatorname{std}(\mathcal{V})$. Tại mỗi tầng $t = 1, 2, \dots$, áp dụng ngưỡng giảm tuyến tính:
+     $$\tau_t = \mu - (t - 1)\sigma$$
+   - Tách $AL_t = \{l \in \mathcal{R}_t : s_l^{(t)} \ge \tau_t\}$, nối xác suất OOF tâm 0 cho tầng sau:
+     $$X^{(t+1)} = \big[\,X,\; 2\hat{P}_{\text{OOF}}(AL_{1:t}) - 1\,\big]$$
+   - Lặp đến khi $\tau_t < 0.50$, hoặc $AL_t = \emptyset$, hoặc $|\mathcal{R}_t| \le 1$.
+2. **Pha 2 — Suy diễn Ngữ cảnh Tâm 0 ($\mathcal{L}_{\text{ctx}} = \mathcal{L} \setminus \mathcal{L}_{\text{anc}}$, ký hiệu `CL`):**
+   - Khi vòng lặp dừng vì $AL_t = \emptyset$ (bao gồm trường hợp $\mathcal{V} = \emptyset$), tái sử dụng trực tiếp xác suất OOF vừa tính trên $X^{(t)}$ cho toàn bộ $CL$ mà không chạy lặp CV dư thừa.
+   - Khi dừng vì $\tau_t < 0.50$ hoặc $|\mathcal{R}_t| = 1$, chạy 1 lượt CV trên $X^{(T+1)}$ để thu xác suất OOF cho $CL$ và huấn luyện bộ phân loại cuối trên $X^{(T+1)}$.
 
 ---
 

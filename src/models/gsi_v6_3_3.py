@@ -1,13 +1,18 @@
-"""GSI-MLC-PA Classifier with Minimal 3-Hyperparameter Architecture.
+"""GSI-MLC-PA Classifier with Minimal 2-Hyperparameter Multilayer Anchor Architecture.
 
-Architecture (3 core hyperparameters: cost, anchor_threshold, gamma_min):
-1. Phase 1 (Single-Stage Anchor Discovery):
-   Evaluates all labels via K-fold out-of-fold Selective-F1 at rejection cost c.
-   Labels with Selective-F1_OOF >= anchor_threshold form Anchor Labels (AL);
-   remaining labels form Contextual Labels (CL).
+Architecture (2 core problem hyperparameters: cost, gamma_min):
+1. Phase 1 (Data-Driven Multilayer Anchor Discovery):
+   Evaluates candidate labels via K-fold out-of-fold Selective-F1 at rejection cost c.
+   From Stage-1 viable labels (Selective-F1 >= 0.50, the F1 signal-to-noise breakeven),
+   computes mean mu and std sigma, and applies a linear decaying threshold
+   tau_t = mu - (t - 1) * sigma across layers t = 1, 2, ... until tau_t < 0.50,
+   no label qualifies, or at most one label remains.
+   Each promoted layer AL_t augments features with zero-centered OOF probabilities
+   X^(t+1) = [X, 2*P_hat(AL_{1:t}) - 1].
 2. Phase 2 (Zero-Centered Contextual Inference):
-   If AL is non-empty, predicts Contextual Labels on X_context = [X, 2*P_hat(AL) - 1].
-   If AL is empty, reuses Phase-1 OOF probabilities directly without redundant CV fits.
+   Predicts remaining Contextual Labels (CL) in parallel on the final augmented context
+   X_context = [X, 2*P_hat(AL_{1:T}) - 1], reusing already-computed OOF probabilities
+   whenever peeling stops with an empty promotion stage (zero redundant CV fits).
 3. Phase 3 (Unified Identity-Regularized Balanced-Root Calibration):
    Calibrates OOF and test probabilities smoothly across all class-imbalance regimes.
 4. Phase 4 (Closed-Form Prior-Adjusted Bayes Decision & OOF Coverage Guard):
@@ -42,13 +47,15 @@ def _fit_binary_model_safe(estimator_factory, X: np.ndarray, y: np.ndarray) -> A
 
 
 class GSIMLCPAv6_3_3Classifier(BaseEstimator, ClassifierMixin):
-    """Minimal 3-hyperparameter GSI-MLC-PA with Anchor/Contextual cascade, unified calibration, and closed-form Bayes abstention."""
+    """Minimal 2-hyperparameter GSI-MLC-PA with data-driven multilayer AL/CL cascade, unified calibration, and Bayes abstention."""
+
+    ANCHOR_SIGNAL_FLOOR: float = 0.50
+    _THRESHOLD_TOL: float = 1e-9
 
     def __init__(
         self,
         base_learner: str = "logistic",
         cost: float = 0.30,
-        anchor_threshold: float = 0.75,
         gamma_min: float = 0.70,
         cv_folds: int = 5,
         abstain_value: int = -1,
@@ -56,7 +63,6 @@ class GSIMLCPAv6_3_3Classifier(BaseEstimator, ClassifierMixin):
     ):
         self.base_learner = base_learner
         self.cost = float(cost)
-        self.anchor_threshold = float(anchor_threshold)
         self.gamma_min = float(gamma_min)
         self.cv_folds = int(cv_folds)
         self.abstain_value = int(abstain_value)
@@ -83,8 +89,10 @@ class GSIMLCPAv6_3_3Classifier(BaseEstimator, ClassifierMixin):
 
     # Read-only compatibility aliases for audit/legacy callers
     @property
-    def stratified_threshold(self) -> float:
-        return self.anchor_threshold
+    def stratified_threshold(self) -> Optional[float]:
+        if getattr(self, "anchor_thresholds_", None):
+            return self.anchor_thresholds_[0]
+        return None
 
     @property
     def independent_layers_(self) -> List[List[int]]:
@@ -99,7 +107,7 @@ class GSIMLCPAv6_3_3Classifier(BaseEstimator, ClassifierMixin):
         return self.contextual_labels_
 
     def predict_proba(self, X) -> np.ndarray:
-        """Predict calibrated probabilities using the Anchor-to-Contextual cascade."""
+        """Predict calibrated probabilities using the multilayer Anchor-to-Contextual cascade."""
         if not self.is_fitted_:
             raise ValueError("GSIMLCPAv6_3_3Classifier is not fitted yet.")
 
@@ -107,23 +115,28 @@ class GSIMLCPAv6_3_3Classifier(BaseEstimator, ClassifierMixin):
         n_samples = X.shape[0]
         P_final = np.zeros((n_samples, self.n_labels_), dtype=np.float32)
 
-        # STAGE 1: Predict Anchor Labels (AL) directly from X
-        al_test_probs: List[np.ndarray] = []
-        for lbl in self.anchor_labels_:
-            p_l = self._predict_prob_single(self.anchor_models_[lbl], X)
-            P_final[:, lbl] = p_l
-            al_test_probs.append(p_l)
+        # STAGE 1: Layered forward pass over Anchor Labels (AL_1 -> AL_2 -> ... -> AL_T)
+        X_cur = X
+        accumulated_al_probs: List[np.ndarray] = []
+        n_layers = len(self.anchor_layers_)
 
-        if al_test_probs:
-            p_centered = 2.0 * np.column_stack(al_test_probs) - 1.0
-            X_context_test = np.hstack([X, p_centered.astype(np.float32)])
-        else:
-            X_context_test = X
+        for layer_idx, (layer_labels, layer_models) in enumerate(
+            zip(self.anchor_layers_, self.anchor_layer_models_)
+        ):
+            for lbl in layer_labels:
+                p_l = self._predict_prob_single(layer_models[lbl], X_cur)
+                P_final[:, lbl] = p_l
+                accumulated_al_probs.append(p_l)
 
-        # STAGE 2: Predict Contextual Labels (CL) on [X, 2*P_hat(AL) - 1]
+            has_downstream = (layer_idx + 1 < n_layers) or bool(self.contextual_labels_)
+            if has_downstream and accumulated_al_probs:
+                p_centered = 2.0 * np.column_stack(accumulated_al_probs) - 1.0
+                X_cur = np.hstack([X, p_centered.astype(np.float32)])
+
+        # STAGE 2: Predict Contextual Labels (CL) in parallel on [X, 2*P_hat(AL_{1:T}) - 1]
         for lbl in self.contextual_labels_:
             P_final[:, lbl] = self._predict_prob_single(
-                self.contextual_models_[lbl], X_context_test
+                self.contextual_models_[lbl], X_cur
             )
 
         # STAGE 3: Apply unified tail probability calibration
@@ -143,11 +156,9 @@ class GSIMLCPAv6_3_3Classifier(BaseEstimator, ClassifierMixin):
         )
 
     def fit(self, X, Y):
-        """Fit Single-Stage Anchor/Contextual cascade, unified calibrator, and Bayes thresholds."""
+        """Fit multilayer Anchor/Contextual cascade, unified calibrator, and Bayes thresholds."""
         if not (0.0 < float(self.cost) < 0.5):
             raise ValueError(f"cost must lie in (0, 0.5), got {self.cost}")
-        if not (0.0 <= float(self.anchor_threshold) <= 2.0):
-            raise ValueError(f"anchor_threshold must lie in [0.0, 2.0], got {self.anchor_threshold}")
         if not (0.0 <= float(self.gamma_min) <= 1.0):
             raise ValueError(f"gamma_min must lie in [0.0, 1.0], got {self.gamma_min}")
         if int(self.cv_folds) < 2:
@@ -171,75 +182,118 @@ class GSIMLCPAv6_3_3Classifier(BaseEstimator, ClassifierMixin):
         self.n_features_in_ = X.shape[1]
 
         # -------------------------------------------------------------------------
-        # PHASE 1: Single-Stage K-Fold OOF Anchor Label Discovery
+        # PHASE 1: Data-Driven Multilayer Anchor Discovery (tau_t = mu - (t-1)*sigma)
         # -------------------------------------------------------------------------
-        stage1_oof: Dict[int, np.ndarray] = {}
+        self.anchor_layers_: List[List[int]] = []
         self.anchor_labels_: List[int] = []
-        self.contextual_labels_: List[int] = []
-
-        for lbl in range(n_labels):
-            score, oof_p, _ = evaluate_label_5fold_cv(
-                X=X,
-                y=Y[:, lbl],
-                estimator_factory=self._create_binary_model,
-                n_folds=self.cv_folds,
-                cost=self.cost,
-                metric="selective_f1",
-                random_state=self.random_state + 1,
-            )
-            stage1_oof[lbl] = oof_p
-            if score >= self.anchor_threshold:
-                self.anchor_labels_.append(lbl)
-            else:
-                self.contextual_labels_.append(lbl)
-
-        self.anchor_layers_: List[List[int]] = (
-            [list(self.anchor_labels_)] if self.anchor_labels_ else []
-        )
-
+        self.anchor_layer_models_: List[Dict[int, Any]] = []
         self.anchor_models_: Dict[int, Any] = {}
+        self.anchor_thresholds_: List[float] = []
+        self.anchor_mu_: Optional[float] = None
+        self.anchor_sigma_: Optional[float] = None
+
         P_OOF_all = np.zeros((n_samples, n_labels), dtype=np.float64)
+        remaining: List[int] = list(range(n_labels))
+        X_cur = X
+        reused_cl_oof: Optional[Dict[int, np.ndarray]] = None
 
-        for lbl in self.anchor_labels_:
-            self.anchor_models_[lbl] = _fit_binary_model_safe(
-                self._create_binary_model, X, Y[:, lbl]
-            )
-            P_OOF_all[:, lbl] = stage1_oof[lbl]
+        stage = 1
+        while len(remaining) > 1:
+            if stage > 1:
+                assert self.anchor_mu_ is not None and self.anchor_sigma_ is not None
+                tau_t = self.anchor_mu_ - (stage - 1) * self.anchor_sigma_
+                if tau_t < self.ANCHOR_SIGNAL_FLOOR - self._THRESHOLD_TOL:
+                    break
 
-        self.anchor_layer_models_ = (
-            [dict(self.anchor_models_)] if self.anchor_models_ else []
-        )
-
-        # -------------------------------------------------------------------------
-        # PHASE 2: Zero-Centered Contextual Label Inference
-        # -------------------------------------------------------------------------
-        self.contextual_models_: Dict[int, Any] = {}
-        if self.anchor_labels_:
-            oof_al = np.column_stack([stage1_oof[lbl] for lbl in self.anchor_labels_])
-            oof_centered = (2.0 * oof_al - 1.0).astype(np.float32)
-            X_context = np.hstack([X, oof_centered])
-
-            for lbl in self.contextual_labels_:
-                _, oof_p, _ = evaluate_label_5fold_cv(
-                    X=X_context,
+            stage_scores: Dict[int, float] = {}
+            stage_oof: Dict[int, np.ndarray] = {}
+            for lbl in remaining:
+                score, oof_p, _ = evaluate_label_5fold_cv(
+                    X=X_cur,
                     y=Y[:, lbl],
                     estimator_factory=self._create_binary_model,
                     n_folds=self.cv_folds,
                     cost=self.cost,
                     metric="selective_f1",
-                    random_state=self.random_state + lbl,
+                    random_state=self.random_state + stage,
                 )
-                P_OOF_all[:, lbl] = oof_p
-                self.contextual_models_[lbl] = _fit_binary_model_safe(
-                    self._create_binary_model, X_context, Y[:, lbl]
+                stage_scores[lbl] = score
+                stage_oof[lbl] = oof_p
+
+            if stage == 1:
+                viable_scores = [
+                    s
+                    for s in stage_scores.values()
+                    if s >= self.ANCHOR_SIGNAL_FLOOR - self._THRESHOLD_TOL
+                ]
+                if not viable_scores:
+                    # Safe fallback: no label beats the 0.50 SNR=1 signal floor
+                    reused_cl_oof = stage_oof
+                    break
+                self.anchor_mu_ = float(np.mean(viable_scores))
+                self.anchor_sigma_ = float(np.std(viable_scores))
+                tau_t = self.anchor_mu_
+
+            promoted = [
+                lbl for lbl in remaining if stage_scores[lbl] >= tau_t - self._THRESHOLD_TOL
+            ]
+            if not promoted:
+                # No remaining label qualifies -> stop and reuse stage_oof for CL
+                reused_cl_oof = stage_oof
+                break
+
+            layer_models: Dict[int, Any] = {}
+            for lbl in promoted:
+                model = _fit_binary_model_safe(
+                    self._create_binary_model, X_cur, Y[:, lbl]
                 )
-        else:
-            # No Anchor Labels promoted: X_context == X, reuse Stage-1 OOF directly!
-            for lbl in self.contextual_labels_:
-                P_OOF_all[:, lbl] = stage1_oof[lbl]
-                self.contextual_models_[lbl] = _fit_binary_model_safe(
-                    self._create_binary_model, X, Y[:, lbl]
-                )
+                layer_models[lbl] = model
+                self.anchor_models_[lbl] = model
+                P_OOF_all[:, lbl] = stage_oof[lbl]
+
+            self.anchor_layers_.append(promoted)
+            self.anchor_layer_models_.append(layer_models)
+            self.anchor_labels_.extend(promoted)
+            self.anchor_thresholds_.append(float(tau_t))
+
+            remaining = [lbl for lbl in remaining if lbl not in promoted]
+            if not remaining:
+                break
+
+            oof_al = np.column_stack([P_OOF_all[:, lbl] for lbl in self.anchor_labels_])
+            oof_centered = (2.0 * oof_al - 1.0).astype(np.float32)
+            X_cur = np.hstack([X, oof_centered])
+            stage += 1
+
+        # -------------------------------------------------------------------------
+        # PHASE 2: Zero-Centered Contextual Label Inference
+        # -------------------------------------------------------------------------
+        self.contextual_labels_: List[int] = list(remaining)
+        self.contextual_models_: Dict[int, Any] = {}
+
+        if self.contextual_labels_:
+            if reused_cl_oof is not None:
+                # Reuse OOF probabilities already computed on X_cur without duplicate CV
+                for lbl in self.contextual_labels_:
+                    P_OOF_all[:, lbl] = reused_cl_oof[lbl]
+                    self.contextual_models_[lbl] = _fit_binary_model_safe(
+                        self._create_binary_model, X_cur, Y[:, lbl]
+                    )
+            else:
+                for lbl in self.contextual_labels_:
+                    _, oof_p, _ = evaluate_label_5fold_cv(
+                        X=X_cur,
+                        y=Y[:, lbl],
+                        estimator_factory=self._create_binary_model,
+                        n_folds=self.cv_folds,
+                        cost=self.cost,
+                        metric="selective_f1",
+                        random_state=self.random_state + lbl,
+                    )
+                    P_OOF_all[:, lbl] = oof_p
+                    self.contextual_models_[lbl] = _fit_binary_model_safe(
+                        self._create_binary_model, X_cur, Y[:, lbl]
+                    )
 
         # -------------------------------------------------------------------------
         # PHASE 3: Unified Smooth Balanced-Root Probability Calibration

@@ -24,7 +24,6 @@
     "abstain_value": -1
   },
   "gsi_v6_3_3": {
-    "anchor_threshold": 0.75,
     "gamma_min": 0.70
   },
   "runtime": {
