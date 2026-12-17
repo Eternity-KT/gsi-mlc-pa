@@ -1,0 +1,890 @@
+% !TEX program = xelatex
+% !BIB program = bibtex
+\documentclass[11pt,a4paper]{article}
+
+% ==================== FONT & NGÔN NGỮ TIẾNG VIỆT (XeLaTeX) ====================
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{%
+  \setmainfont{Times New Roman}%
+}{%
+  \IfFontExistsTF{Liberation Serif}{%
+    \setmainfont{Liberation Serif}%
+  }{%
+    \setmainfont{TeX Gyre Termes}%
+  }%
+}
+\IfFontExistsTF{Arial}{%
+  \setsansfont{Arial}%
+}{%
+  \setsansfont{DejaVu Sans}%
+}
+\IfFontExistsTF{Consolas}{%
+  \setmonofont[Scale=0.88]{Consolas}%
+}{%
+  \setmonofont[Scale=0.88]{DejaVu Sans Mono}%
+}
+
+% ==================== BỐ CỤC TRANG & KHOẢNG CÁCH (TỐI ĐA 25 TRANG) ====================
+\usepackage[a4paper,left=2.6cm,right=2.2cm,top=2.0cm,bottom=2.0cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.12}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{2pt}
+
+% ==================== TOÁN HỌC, BẢNG, HÌNH, THUẬT TOÁN ====================
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs,array,multirow,tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{cite}
+\usepackage{xurl}
+\usepackage[hidelinks,unicode]{hyperref}
+
+% ==================== ĐỊNH DẠNG TIÊU ĐỀ & DANH MỤC THEO MẪU BÁO CÁO ====================
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listfigurename}{DANH SÁCH HÌNH ẢNH}
+\renewcommand{\listtablename}{DANH SÁCH BẢNG}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+\floatname{algorithm}{Thuật toán}
+
+\renewcommand{\algorithmicrequire}{\textbf{Đầu vào:}}
+\renewcommand{\algorithmicensure}{\textbf{Đầu ra:}}
+\renewcommand{\algorithmicif}{\textbf{nếu}}
+\renewcommand{\algorithmicthen}{\textbf{thì}}
+\renewcommand{\algorithmicelse}{\textbf{ngược lại}}
+\renewcommand{\algorithmicendif}{\textbf{kết thúc nếu}}
+\renewcommand{\algorithmicfor}{\textbf{với}}
+\renewcommand{\algorithmicforall}{\textbf{với mọi}}
+\renewcommand{\algorithmicdo}{\textbf{thực hiện}}
+\renewcommand{\algorithmicendfor}{\textbf{kết thúc vòng lặp}}
+\renewcommand{\algorithmicwhile}{\textbf{khi}}
+\renewcommand{\algorithmicendwhile}{\textbf{kết thúc khi}}
+\renewcommand{\algorithmiccomment}[1]{\hfill\textit{// #1}}
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{\MakeUppercase}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.45em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.45em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+
+\renewcommand{\cfttoctitlefont}{\Large\bfseries}
+\renewcommand{\cftloftitlefont}{\Large\bfseries}
+\renewcommand{\cftlottitlefont}{\Large\bfseries}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecfont}{\normalfont}
+\renewcommand{\cftsecpagefont}{\normalfont}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+\renewcommand{\cftsubsubsecaftersnum}{.}
+\setlength{\cftbeforesecskip}{2.5pt}
+\setlength{\cftbeforesubsecskip}{0.5pt}
+\setlength{\cftbeforesubsubsecskip}{0pt}
+\setlength{\cftsecnumwidth}{1.8em}
+\setlength{\cftsubsecnumwidth}{2.5em}
+\setlength{\cftsubsubsecnumwidth}{3.3em}
+\renewcommand{\cftfigpresnum}{Hình~}
+\renewcommand{\cfttabpresnum}{Bảng~}
+\setlength{\cftfignumwidth}{4.5em}
+\setlength{\cfttabnumwidth}{4.5em}
+
+\captionsetup{font=small,labelfont=bf,labelsep=colon,skip=4pt}
+\captionsetup[table]{position=bottom}
+
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\Rej}{\mathrm{Rej}}
+\newcommand{\Ind}{\mathbb{I}}
+\newcommand{\E}{\mathbb{E}}
+
+\definecolor{uetblue}{HTML}{1B4F72}
+\definecolor{uetlight}{HTML}{EBF5FB}
+\definecolor{uetgray}{HTML}{F4F6F7}
+\definecolor{uetborder}{HTML}{2E86C1}
+
+% ==============================================================================
+\begin{document}
+
+% ==================== TRANG 1: TRANG BÌA (GIỮ NGUYÊN MẪU) ====================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[line width=2.4pt]
+    ($(current page.north west)+(2.6cm,-2.2cm)$)
+    rectangle
+    ($(current page.south east)+(-2.2cm,2.2cm)$);
+\end{tikzpicture}
+
+\begin{center}
+  \vspace*{0.4cm}
+  {\fontsize{13}{16}\selectfont ĐẠI HỌC QUỐC GIA HÀ NỘI}\\[4pt]
+  {\fontsize{13}{16}\selectfont TRƯỜNG ĐẠI HỌC CÔNG NGHỆ}\\[1.1cm]
+
+  \includegraphics[width=3.4cm]{figures/uet_logo.png}\\[1.0cm]
+
+  {\fontsize{17}{22}\selectfont\bfseries BÁO CÁO HỌC PHẦN}\\[6pt]
+  {\fontsize{17}{22}\selectfont\bfseries DỰ ÁN}\\[0.75cm]
+
+  {\fontsize{13}{16}\selectfont Đề tài}\\[0.45cm]
+
+  {\fontsize{15}{21}\selectfont\bfseries
+    PHƯƠNG PHÁP PHÂN LỚP DỰA TRÊN ĐỒ THỊ\\[4pt]
+    THỨ TỰ BỘ PHẬN CHO BÀI TOÁN PHÂN LỚP ĐA NHÃN
+  }\\[0.4cm]
+  {\fontsize{12}{16}\selectfont\itshape
+    A Partial-Order Graph-Based Method for Multi-Label Classification
+  }\\[1.15cm]
+
+  {\fontsize{12}{16}\selectfont Giảng viên hướng dẫn: \textbf{TS. Bùi Ngọc Thăng}}
+\end{center}
+
+\vfill
+
+\begin{flushright}
+\begin{minipage}{0.76\linewidth}
+  \fontsize{11.5}{18}\selectfont
+  \begin{tabular}{@{}lll@{}}
+    \multicolumn{3}{@{}l@{}}{\textbf{Sinh viên thực hiện:}}\\[2pt]
+    1.~Trần Tuấn Kiệt & - MSV: 24022376 & - Lớp: K69A-AI2 \\
+    2.~Tạ Duy Khánh    & - MSV: 24022364 & - Lớp: K69A-AI2 \\
+  \end{tabular}
+\end{minipage}
+\end{flushright}
+\vspace*{0.7cm}
+\end{titlepage}
+
+% ==================== TRANG 2: PHIẾU ĐÁNH GIÁ (GIỮ NGUYÊN MẪU) ====================
+\newpage
+\thispagestyle{empty}
+\begin{center}
+  {\fontsize{12}{16}\selectfont Ý kiến đánh giá:}
+\end{center}
+\vspace{0.25cm}
+\noindent\makebox[\linewidth]{\dotfill}\\[0.30cm]
+\noindent\makebox[\linewidth]{\dotfill}\\[0.30cm]
+\noindent\makebox[\linewidth]{\dotfill}\\[0.30cm]
+\noindent\makebox[\linewidth]{\dotfill}\\[0.30cm]
+\noindent\makebox[\linewidth]{\dotfill}\\[0.30cm]
+\noindent\makebox[\linewidth]{\dotfill}\\[0.30cm]
+\noindent\makebox[\linewidth]{\dotfill}\\[0.30cm]
+\noindent\makebox[\linewidth]{\dotfill}\\[0.30cm]
+\noindent\makebox[\linewidth]{\dotfill}\\[1.1cm]
+
+\begin{center}
+  Điểm số \makebox[3.2cm]{\dotfill}\quad Điểm chữ \makebox[3.8cm]{\dotfill}
+\end{center}
+\vspace{1.1cm}
+
+\begin{flushright}
+\begin{minipage}{0.52\linewidth}
+  \centering
+  Hà Nội, ngày \ldots, tháng \ldots, năm 20\ldots .\\[4pt]
+  Giảng viên đánh giá\\[2pt]
+  \textit{(Ký, ghi rõ họ tên)}
+\end{minipage}
+\end{flushright}
+
+% ==================== TRANG 3: LỜI CẢM ƠN (GIỮ NGUYÊN MẪU) ====================
+\newpage
+\setcounter{page}{3}
+\phantomsection
+\addcontentsline{toc}{section}{LỜI CẢM ƠN}
+\begin{center}
+  {\Large\bfseries LỜI CẢM ƠN}
+\end{center}
+\vspace{0.3cm}
+
+Lời đầu tiên, chúng em xin gửi lời cảm ơn chân thành nhất đến \textbf{TS. Bùi Ngọc Thăng} - Giảng viên hướng dẫn đã tận tình định hướng, góp ý chuyên môn và đồng hành cùng nhóm trong suốt quá trình thực hiện học phần Dự án. Những trao đổi sâu sắc của Thầy về bài toán phân lớp đa nhãn, đồ thị thứ tự bộ phận, chuỗi phân loại thưa và cơ chế dự đoán có từ chối từng phần đã giúp chúng em hình thành tư duy nghiên cứu chặt chẽ, tối giản hóa kiến trúc mô hình và xây dựng quy trình thực nghiệm có tính tái lập cao cho đề tài \textbf{Phương pháp phân lớp dựa trên đồ thị thứ tự bộ phận cho bài toán phân lớp đa nhãn} (\textit{A Partial-Order Graph-Based Method for Multi-Label Classification}).
+
+Chúng em cũng xin gửi lời cảm ơn tới các Thầy, Cô Trường Đại học Công nghệ - Đại học Quốc gia Hà Nội đã trang bị nền tảng vững chắc về Học máy, Khoa học dữ liệu và Kỹ thuật phần mềm, tạo tiền đề để nhóm triển khai hoàn chỉnh mã nguồn, bộ kiểm thử và kiểm định thực nghiệm.
+
+Mặc dù đã cố gắng rà soát kỹ lưỡng cả về lý thuyết lẫn kết quả thực nghiệm, bản báo cáo khó tránh khỏi thiếu sót. Chúng em rất mong nhận được những ý kiến đóng góp quý báu từ Thầy để hoàn thiện hơn nữa công trình này.
+
+Chúng em xin chân thành cảm ơn!
+
+% ==================== TRANG 4: TÓM TẮT (ABSTRACT THEO REPORT.TEX) ====================
+\newpage
+\phantomsection
+\addcontentsline{toc}{section}{TÓM TẮT}
+\begin{center}
+  {\Large\bfseries TÓM TẮT}
+\end{center}
+\vspace{0.3cm}
+
+Chuỗi phân loại (Classifier Chains) và các mô hình tổ hợp chuỗi đã chứng minh độ chính xác cao trong bài toán phân lớp đa nhãn (Multi-Label Classification - MLC). Báo cáo này nâng cao khả năng diễn giải và tính vững chắc của chuỗi phân loại bằng cách thay thế cơ chế điều kiện hóa tuần tự dày đặc bằng một cấu trúc nhãn neo đa tầng thưa biểu diễn dưới dạng đồ thị thứ tự bộ phận. Về mặt kỹ thuật, chúng em đề xuất khung thuật toán phân nhóm và suy diễn chọn lọc cho phân lớp đa nhãn có từ chối từng phần (\textbf{GSI-MLC-PA} - \textit{Grouping and Selective Inference for Multi-Label Classification with Partial Abstention}). Phương pháp tự động khám phá các tầng nhãn neo có độ tin cậy cao dựa trên điểm Selective-$F_1$ ngoài nếp (out-of-fold) và truyền các xác suất chuẩn hóa tâm $0$ của chúng như ngữ cảnh mềm tới các nhãn còn lại, tiếp theo là bước hiệu chuẩn xác suất từng nhãn và ra quyết định có từ chối từng phần. Chúng em tiến hành thực nghiệm đối chứng trên mười bộ dữ liệu chuẩn và ba họ bộ phân loại nền nhằm đánh giá phương pháp đề xuất trong cả hai thiết lập: phân lớp đa nhãn tiêu chuẩn và phân lớp đa nhãn có từ chối từng phần, nơi bộ phân loại được phép từ chối đưa ra quyết định nhị phân trên các nhãn bất định.
+
+\vspace{0.4cm}
+\noindent\textbf{Từ khóa:} Chuỗi phân loại thưa; Đồ thị thứ tự bộ phận; Phân lớp đa nhãn; Học cấu trúc; Dự đoán có từ chối từng phần.
+
+% ==================== TRANG 5-7: MỤC LỤC, DANH SÁCH HÌNH & BẢNG ====================
+\newpage
+{\setstretch{1.02}\tableofcontents}
+
+\newpage
+\listoffigures
+
+\newpage
+\listoftables
+
+% ==================== SECTION 1: GIỚI THIỆU (THEO REPORT.TEX) ====================
+\newpage
+\section{Giới thiệu}\label{sec:introduction}
+
+Phân lớp đa nhãn (Multi-Label Classification - MLC), trong đó mỗi mẫu dữ liệu có thể đồng thời gắn với không, một hoặc nhiều nhãn lớp, ngày càng nhận được nhiều sự quan tâm \cite{garcia2024thorough,madjarov2012extensive,nguyen2026probabilistic,nguyen2026robust,tsoumakas2010random,zhang2014}. Một trong những thách thức chính của MLC là xử lý nhiều độ đo đánh giá phản ánh các góc nhìn khác nhau về chất lượng bộ phân lớp \cite{garcia2024thorough,nguyen2021multilabel,zhang2014}. Cách tiếp cận phổ biến tuân theo lý thuyết học thống kê (SLT) \cite{vapnik1999overview}: sau khi xác định độ đo đánh giá, nguyên lý cực tiểu hóa rủi ro thực nghiệm được áp dụng để tìm bộ phân lớp tối ưu trên tập huấn luyện.
+
+Một họ phương pháp tiêu biểu là các bộ phân lớp phân biệt dựa trên quy tắc dây chuyền, hướng tới ước lượng tốt phân bố xác suất có điều kiện đồng thời trên tập biến nhãn bằng cách tối ưu hàm thay thế của mất mát $0/1$ \cite{gerych2021recurrent,gonccalves2015simpler,liu2015optimality,nguyen2023probabilistic,nguyen2026probabilistic}. Việc tối ưu các hàm mất mát MLC theo từng mẫu sau đó được thực hiện tại pha dự đoán bằng cách tính dự đoán tối ưu Bayes (BOPs) theo nguyên lý suy luận Bayes \cite{dembczynski2012label,nguyen2026probabilistic,waegeman2014bayes}. Dù chặt chẽ về lý thuyết và dễ diễn giải nhờ biểu diễn phụ thuộc bằng đồ thị có hướng không chu trình (DAG), họ phương pháp này thường có chi phí dự đoán lớn \cite{nguyen2023probabilistic,nguyen2026probabilistic}. Chuỗi phân loại (Classifier Chains - CC) \cite{read2011classifier,read2021classifier} là đại diện phổ biến nhất với các phụ thuộc mã hóa bởi DAG đầy đủ. Tuy nhiên, CC chuẩn dựa trên một thứ tự dày đặc cố định trong số $K!$ hoán vị và truyền dự đoán nhị phân cứng về phía sau ở pha suy luận, dễ gây lan truyền sai số và nhạy cảm với thứ tự chọn \cite{read2011classifier,read2021classifier}.
+
+Để giảm gánh nặng tính toán, một hướng phổ biến là dùng giả định độc lập nhãn \cite{dembczynski2012label,nguyen2021multilabel}, dẫn tới mô hình Độc lập nhị phân (Binary Relevance - BR) \cite{zhang2018binary} với thuật toán tính BOP đa thức cho nhiều độ đo MLC \cite{nguyen2021multilabel}. Tuy vậy, BR đánh mất khả năng diễn giải các phụ thuộc nhãn hữu ích, hạn chế hiệu năng trên các tiêu chí hướng $F_1$, và khi mở rộng sang từ chối từng phần bằng ngưỡng đối xứng theo chi phí thường gặp sai lệch hiệu chuẩn cùng độ nhạy thấp trên nhãn hiếm \cite{nguyen2021multilabel}. Một họ khác tối ưu trực tiếp độ đo mức quần thể trên nền BR chủ yếu qua tinh chỉnh ngưỡng \cite{pillai2017designing,zhang2018binary}; dù mở rộng tốt, cách làm này vẫn thiếu diễn giải phụ thuộc, dễ quá khớp trên nhãn hiếm và thiếu cơ chế từ chối từng phần có nguyên lý.
+
+Trong báo cáo này, chúng em kết hợp ưu điểm của các họ phương pháp trên bằng khung chuỗi phân loại thưa đa tầng \textbf{GSI-MLC-PA} dựa trên đồ thị thứ tự bộ phận. Do việc tìm DAG thưa tối ưu có độ phức tạp tổ hợp theo hàm mũ, chúng em áp dụng quy trình bóc tách tham lam dựa trên dữ liệu dẫn hướng bởi Selective-$F_1$ ngoài nếp (OOF) để phân hoạch tập nhãn thành các tầng nhãn neo ($AL_1,\ldots,AL_T$) và tập nhãn ngữ cảnh còn lại ($CL$). Việc truyền xác suất nhãn neo chuẩn hóa tâm $0$ dưới dạng ngữ cảnh mềm liên tục sang các tầng sau cho phép suy luận tuyến tính theo số nhãn trong khi vẫn nắm bắt phụ thuộc có cấu trúc. Trên các ước lượng đó, khung phương pháp áp dụng hiệu chuẩn Balanced-Root Platt từng nhãn và khoảng quyết định điều chỉnh theo tiên nghiệm kèm rào chắn độ phủ OOF, chỉ cần hai siêu tham số bài toán ($c$ và $\gamma_{\min}$). Thực nghiệm cho thấy lợi ích rõ rệt của phương pháp trong cả MLC chuẩn lẫn MLC có từ chối từng phần \cite{nguyen2021multilabel,nguyen2026robust}.
+
+Phần còn lại của báo cáo được tổ chức như sau: Mục~\ref{sec:classifier-chains} tổng quan về chuỗi phân loại; Mục~\ref{sec:sparse-cc} trình bày chuỗi phân loại thưa GSI-MLC-PA cùng pha học và pha dự đoán; Mục~\ref{sec:experiments} trình bày thiết lập và kết quả thực nghiệm đối chứng; cuối cùng, Mục~\ref{sec:conclusion} rút ra kết luận và hướng phát triển.
+
+% ==================== SECTION 2: CHUỖI PHÂN LOẠI (THEO REPORT.TEX) ====================
+\section{Chuỗi phân loại}\label{sec:classifier-chains}
+
+\subsection{Tổng quan}\label{subsec:cc-generalities}
+Gọi $\mathcal{X}$ là không gian mẫu và $L = \{\lambda_1, \ldots, \lambda_K\}$ là tập hữu hạn $K$ nhãn lớp ($K \ge 2$). Mỗi mẫu $x \in \mathcal{X}$ gắn với véc-tơ nhãn nhị phân $y = (y_1, \ldots, y_K)^\top \in \mathcal{Y} = \{0, 1\}^K$, trong đó $y_k = 1$ nếu nhãn $\lambda_k$ liên quan tới $x$ và $y_k = 0$ nếu ngược lại. Cho tập huấn luyện $\mathcal{D} = \{(x_n, y_n)\}_{n=1}^N \subseteq \mathcal{X} \times \mathcal{Y}$, mục tiêu MLC là học bộ phân lớp $F : \mathcal{X} \to \mathcal{Y}$ sinh dự đoán $\hat{y} \in \{0,1\}^K$.
+
+\subsubsection{Công thức hóa Chuỗi phân loại}
+Chuỗi phân loại (CC) \cite{read2011classifier,read2021classifier} phân rã phân bố điều kiện đồng thời theo quy tắc dây chuyền xác suất với một hoán vị $\pi$ của $\{1,\ldots,K\}$:
+\begin{equation}
+  p(\boldsymbol{y} \mid \boldsymbol{x}) = \prod_{k=1}^{K} p\!\left(y_{\pi(k)} \mid \boldsymbol{x},\, y_{\pi(1)}, \ldots, y_{\pi(k-1)}\right).
+  \label{eq:cc-chain-rule}
+\end{equation}
+Mỗi bộ phân loại nhị phân thứ $k$ nhận $\boldsymbol{x}$ cùng toàn bộ $k-1$ nhãn đứng trước, tương ứng một DAG đầy đủ trên biến nhãn. Độc lập nhị phân (BR) \cite{zhang2018binary} là trường hợp đặc biệt không có cạnh nối giữa các nhãn, giả định độc lập có điều kiện (CLI):
+\begin{equation}
+  p_{\mathrm{BR}}(\boldsymbol{y} \mid \boldsymbol{x}) = \prod_{k=1}^{K} p_k(y_k \mid \boldsymbol{x}),
+  \label{eq:br-cli}
+\end{equation}
+nên bỏ qua phụ thuộc nhãn nhưng có chi phí huấn luyện và dự đoán tuyến tính theo $K$.
+
+\subsubsection{Phân lớp đa nhãn có từ chối từng phần}
+Để hạn chế rủi ro khi ép ra quyết định nhị phân dưới bất định cao, phân lớp đa nhãn có từ chối từng phần (MLC-PA) \cite{nguyen2020,nguyen2021multilabel} mở rộng nguyên lý từ chối của Chow \cite{chow1970} sang không gian $\hat{y} = h(x) \in \mathcal{Y}^* = \{0, 1, \bot\}^K$, với $\hat{y}_k = \bot$ biểu thị từ chối nhãn $\lambda_k$. Gọi $A(\hat{y}) = \{k \in [K] : \hat{y}_k = \bot\}$ và $D(\hat{y}) = [K] \setminus A(\hat{y})$. Với chi phí từ chối hằng $c \in [0, 1]$, hàm mất mát tổng quát cộng tính \cite{nguyen2021multilabel} là:
+\begin{equation}
+  L(y, \hat{y}) = \ell(y_D, \hat{y}_D) + c \cdot |A(\hat{y})|.
+  \label{eq:generalized-loss}
+\end{equation}
+Với mất mát Hamming $\ell_H(y_D, \hat{y}_D) = \sum_{k \in D(\hat{y})} \Ind(y_k \ne \hat{y}_k)$, kỳ vọng có điều kiện tách cộng theo từng nhãn:
+\begin{equation}
+  \E_{Y \mid X=x}[L_H(Y, \hat{y})] = \sum_{k \in D(\hat{y})} \E_{Y_k \mid X=x}[\Ind(Y_k \ne \hat{y}_k)] + \sum_{k \in A(\hat{y})} c.
+  \label{eq:expected-gen-hamming}
+\end{equation}
+Do đó BOP tính độc lập từ xác suất biên $p_k = P(Y_k = 1 \mid X = x)$ với $0 \le c < 1/2$ theo quy tắc ngưỡng đối xứng:
+\begin{equation}
+  \hat{y}_k^* =
+  \begin{cases}
+    1, & \text{nếu } p_k \ge 1 - c, \\
+    0, & \text{nếu } p_k \le c, \\
+    \bot, & \text{nếu } c < p_k < 1 - c.
+  \end{cases}
+  \label{eq:chow-bop}
+\end{equation}
+Khi $c \ge 1/2$, khoảng từ chối $(c, 1-c)$ rỗng nên bộ phân lớp luôn đưa ra quyết định nhị phân đầy đủ.
+
+\subsection{Pha học}\label{subsec:cc-learning}
+Với tập huấn luyện $\mathcal{D}$ và hoán vị $\pi$, CC huấn luyện $K$ bộ phân loại nhị phân $h_{\pi(1)}, \ldots, h_{\pi(K)}$ trên đầu vào mở rộng bằng nhãn thật $x_{\mathrm{aug},i}^{(k)} = (x_i,\, y_{i,\pi(1)}, \ldots, y_{i,\pi(k-1)}) \in \mathcal{X} \times \{0,1\}^{k-1}$ thông qua cực tiểu hóa rủi ro thực nghiệm:
+\begin{equation}
+  h_{\pi(k)} \in \underset{h \in \mathcal{H}_k}{\operatorname{argmin}} \sum_{i=1}^{N} \ell_{\mathrm{base}}\!\left(y_{i,\pi(k)},\, h\!\left(x_{\mathrm{aug},i}^{(k)}\right)\right),
+  \label{eq:cc-train-k}
+\end{equation}
+với $\ell_{\mathrm{base}}$ là quy tắc chấm điểm đúng chuẩn (cross-entropy hoặc Brier score). Sử dụng nhãn thật lúc huấn luyện cho phép học độc lập $K$ bài toán con nhưng gây độ lệch huấn luyện - suy luận khi thay nhãn thật bằng nhãn dự đoán ở pha kiểm thử.
+
+\subsection{Pha dự đoán}\label{subsec:cc-prediction}
+
+\subsubsection{Suy luận tham lam}
+Cơ chế suy luận tiêu chuẩn của CC là lan truyền xuôi tham lam \cite{read2011classifier}: khởi đầu với $\hat{y}_{\pi(1)}^{\mathrm{CC}} = \Ind[h_{\pi(1)}(x) \ge 0{,}5]$ và với $k = 2,\ldots,K$:
+\begin{equation}
+  \hat{y}_{\pi(k)}^{\mathrm{CC}} = \Ind\!\left[h_{\pi(k)}\!\left(x,\, \hat{y}_{\pi(1)}^{\mathrm{CC}}, \ldots, \hat{y}_{\pi(k-1)}^{\mathrm{CC}}\right) \ge 0{,}5\right],
+  \label{eq:cc-greedy}
+\end{equation}
+đòi hỏi $K$ lần đánh giá bộ phân loại cơ sở cho mỗi mẫu.
+
+\subsubsection{Suy luận xác suất và độ phức tạp tìm kiếm}
+Để tìm BOP chính xác cho độ đo không phân rã như mất mát tập con $0/1$, Chuỗi phân loại xác suất (PCC) \cite{dembczynski2012label} thực hiện suy luận MAP trên toàn phân bố đồng thời:
+\begin{equation}
+  \hat{y}^{\mathrm{PCC}} = \underset{y \in \{0,1\}^K}{\operatorname{argmax}} \prod_{k=1}^{K} p\!\left(y_{\pi(k)} \mid x,\, y_{\pi(1)}, \ldots, y_{\pi(k-1)}\right).
+  \label{eq:pcc-map}
+\end{equation}
+Duyệt cây xác suất nhị phân gồm $2^K$ nhánh trong \eqref{eq:pcc-map} là NP-khó; tìm kiếm $A^*$ vẫn rất chậm khi $K$ lớn \cite{read2021classifier}, còn phương pháp Monte Carlo chỉ cho nghiệm xấp xỉ theo ngân sách tính toán \cite{read2014monte}.
+
+\subsection{Các nhược điểm}\label{subsec:cc-disadvantages}
+CC chuẩn tồn tại bốn nhược điểm cốt lõi: (1) \textbf{Lan truyền sai số:} dự đoán nhị phân sai ở đầu chuỗi trực tiếp làm nhiễu các bộ phân loại sau \cite{read2011classifier}; (2) \textbf{Nhạy cảm thứ tự và chi phí tổ hợp:} tìm hoán vị tối ưu trong $K!$ là bất khả thi, còn tổ hợp ECC gồm $M$ chuỗi phải huấn luyện và suy luận $MK$ bộ phân loại \cite{read2011classifier}; (3) \textbf{Điều kiện hóa dày đặc:} không gian đầu vào $d+k-1$ chứa nhiều nhãn dư thừa ít lợi ích \cite{read2021classifier}; và (4) \textbf{Quy tắc quyết định và từ chối từng phần:} CC chuẩn chỉ dùng ngưỡng cứng $0{,}5$ và không có cơ chế từ chối có kiểm soát \cite{nguyen2021multilabel}.
+
+% ==================== SECTION 3: CHUỖI PHÂN LOẠI THƯA (THEO REPORT.TEX) ====================
+\section{Chuỗi phân loại thưa}\label{sec:sparse-cc}
+
+\subsection{Tổng quan}\label{subsec:scc-generalities}
+Chúng em đề xuất khung \textbf{GSI-MLC-PA} để khắc phục lan truyền sai số, chọn thứ tự nhãn và xử lý bất định trong CC chuẩn. Ý tưởng cốt lõi là tổ chức các nhãn thành một cấu trúc đồ thị thứ tự bộ phận phân tầng thưa gồm $T \ge 0$ tầng nhãn neo rời nhau ($AL_1,\ldots,AL_T$) và tập nhãn ngữ cảnh còn lại ($CL$):
+\begin{equation}
+  L = AL_1 \cup \cdots \cup AL_T \cup CL,\quad
+  AL = \bigcup_{t=1}^{T} AL_t,\quad
+  AL_r \cap AL_s = \varnothing\;(r \ne s),\quad
+  AL \cap CL = \varnothing.
+  \label{eq:label-partition}
+\end{equation}
+Trong cấu trúc này, các nhãn trong cùng một tầng được đánh giá song song (không có cạnh nối nội tầng), còn các cạnh có hướng chỉ đi xuôi giữa các tầng:
+\begin{itemize}
+  \item \textbf{Các tầng nhãn neo đa tầng ($AL_1,\ldots,AL_T$):} Được bóc tách lặp theo Selective-$F_1$ ngoài nếp với lịch ngưỡng tuyến tính $\tau_t = \mu - (t-1)\sigma$ phía trên sàn $0{,}50$. Tầng $AL_1$ dự đoán từ $X$, còn mỗi tầng $AL_t$ ($t \ge 2$) dự đoán song song từ $X$ mở rộng bởi xác suất chuẩn hóa tâm $0$ của toàn bộ nhãn neo trước đó $AL_{<t} = \bigcup_{r=1}^{t-1} AL_r$.
+  \item \textbf{Các nhãn ngữ cảnh ($CL$):} Các nhãn còn lại sau khi dừng bóc tách, dự đoán song song từ $X$ ghép với xác suất chuẩn hóa tâm $0$ của toàn bộ $AL = AL_{1:T}$ (hoặc chỉ từ $X$ khi $T = 0$).
+\end{itemize}
+Quy trình huấn luyện và dự đoán được minh họa trong Hình~\ref{fig:gsi-workflow}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.28cm,
+  box/.style={
+    rectangle, rounded corners=2.5pt, draw=uetborder, line width=0.75pt,
+    fill=uetlight, text width=6.5cm, align=center,
+    minimum height=1.15cm, inner sep=4pt, font=\footnotesize
+  },
+  pbox/.style={
+    rectangle, rounded corners=2.5pt, draw=uetblue, line width=0.75pt,
+    fill=uetgray, text width=6.5cm, align=center,
+    minimum height=1.15cm, inner sep=4pt, font=\footnotesize
+  },
+  hdr/.style={font=\small\bfseries, text=uetblue},
+  arr/.style={-{Stealth[length=2mm]}, thick, color=uetblue}
+]
+  \node[hdr] (thdr) at (0,0) {Pha huấn luyện trong một outer fold};
+  \node[box, below=0.2cm of thdr] (t1) {Chuẩn hóa đặc trưng train thu $X$, tính OOF Selective-$F_1$ Vòng 1 và lập tập đạt sàn $\mathcal{V}=\{l : s_l^{(1)} \ge 0{,}50\}$};
+  \node[box, below=of t1] (t2) {Tính $(\mu,\sigma)$ trên $\mathcal{V}$ và bóc tách $AL_1,\ldots,AL_T$ theo $\tau_t = \mu - (t-1)\sigma$ trên $X^{(t)} = [X,\, 2P_{:,AL_{<t}}^{\mathrm{OOF}} - 1]$};
+  \node[box, below=of t2] (t3) {Fit $\{f_l\}_{l\in AL_t}$ trên $X^{(t)}$; với $CL$, tái sử dụng OOF khi $AL_t=\varnothing$ hoặc chạy CV trên $X^{(T+1)}$ và fit $\{f_l\}_{l\in CL}$};
+  \node[box, below=of t3] (t4) {Ghép $P^{\mathrm{OOF}}$ đúng thứ tự nhãn gốc và fit bộ hiệu chuẩn Balanced-Root Platt $\{\mathcal{C}_l\}_{l=1}^K$ cho từng nhãn};
+  \node[box, below=of t4] (t5) {Tính khoảng ngưỡng điều chỉnh tiên nghiệm $\{(\tau_0(l),\tau_1(l))\}_{l=1}^K$ với rào chắn độ phủ OOF ($\gamma_{\min}$)};
+
+  \draw[arr] (t1) -- (t2); \draw[arr] (t2) -- (t3); \draw[arr] (t3) -- (t4); \draw[arr] (t4) -- (t5);
+
+  \node[hdr] (phdr) at (7.4cm,0) {Pha dự đoán một mẫu kiểm thử};
+  \node[pbox, below=0.2cm of phdr] (p1) {Biến đổi mẫu kiểm thử bằng bộ chuẩn hóa của outer train để thu $x^*$};
+  \node[pbox, below=of p1] (p2) {Với $t = 1,\ldots,T$, dự đoán song song $p_{AL_t}^*$ trên $x^{*(t)} = [x^*,\, 2p_{AL_{<t}}^* - 1]$ (với $x^{*(1)} = x^*$)};
+  \node[pbox, below=of p2] (p3) {Dự đoán song song $p_{CL}^*$ trên $x^{*(T+1)} = [x^*,\, 2p_{AL}^* - 1]$ (hoặc $x^*$ nếu $AL = \varnothing$)};
+  \node[pbox, below=of p3] (p4) {Áp dụng bộ hiệu chuẩn $\{\mathcal{C}_l\}_{l=1}^K$ để thu xác suất đã hiệu chuẩn $q_l^* = \mathcal{C}_l(p_l^*)$};
+  \node[pbox, below=of p4] (p5) {Áp dụng $(\tau_0(l),\tau_1(l))$ cho dự đoán chọn lọc $\hat{y}^{\mathrm{sel}}$ hoặc $0{,}5$ cho dự đoán đầy đủ $\hat{y}^{\mathrm{full}}$};
+
+  \draw[arr] (p1) -- (p2); \draw[arr] (p2) -- (p3); \draw[arr] (p3) -- (p4); \draw[arr] (p4) -- (p5);
+\end{tikzpicture}%
+}
+\caption{Quy trình huấn luyện và dự đoán của GSI-MLC-PA. $AL_t$ ký hiệu tầng nhãn neo thứ $t$, $CL$ là tập nhãn ngữ cảnh và OOF là dự đoán ngoài nếp.}
+\label{fig:gsi-workflow}
+\end{figure}
+
+\subsection{Pha học}\label{subsec:scc-learning}
+Trong mỗi outer training fold, GSI-MLC-PA chỉ dùng kiểm định chéo nội bộ trên dữ liệu huấn luyện để ngăn rò rỉ dữ liệu kiểm thử.
+
+\subsubsection{Khám phá nhãn neo đa tầng dựa trên dữ liệu và mô hình hóa ngữ cảnh}
+Khởi tạo tập ứng viên $\mathcal{R}_1 = L$, $AL_{<1} = \varnothing$, và $X^{(1)} = X \in \mathbb{R}^{N \times d}$ (đã chuẩn hóa MaxAbs). Tại bước $t \ge 1$, mỗi nhãn $l \in \mathcal{R}_t$ được đánh giá trên $X^{(t)}$ bằng $V$-fold CV phân tầng nội bộ ($V = 5$, chuyển sang $V$-fold thường khi lớp thiểu số $< V$) để tạo $P_{:,l}^{\mathrm{OOF},(t)} \in [0, 1]^N$ và tính Selective-$F_1$ ngoài nếp $s_l^{(t)} = \operatorname{SelF1}_l^{\mathrm{OOF},(t)}$ dưới chi phí $c$ (quyết định $1$ nếu $p \ge 1-c$, $0$ nếu $p \le c$, và $\bot$ nếu ngược lại).
+
+Thay vì chọn ngưỡng neo cố định, GSI-MLC-PA đặt \textbf{sàn hòa vốn tín hiệu - nhiễu} $\tau_{\mathrm{floor}} = 0{,}50$, bởi với $F_1$ nhị phân:
+\begin{equation}
+  s_l^{(t)} = \frac{2\,\mathrm{TP}_l}{2\,\mathrm{TP}_l + \mathrm{FP}_l + \mathrm{FN}_l} \ge 0{,}50 \iff \frac{2\,\mathrm{TP}_l}{\mathrm{FP}_l + \mathrm{FN}_l} \ge 1.
+  \label{eq:snr-floor}
+\end{equation}
+Từ Vòng~1, lập tập đạt sàn $\mathcal{V} = \{l \in L : s_l^{(1)} \ge 0{,}50\}$. Nếu $\mathcal{V} = \varnothing$, quá trình dừng ngay với $T = 0$, $AL = \varnothing$, $CL = L$ và tái sử dụng trực tiếp $P^{\mathrm{OOF},(1)}$. Khi $\mathcal{V} \ne \varnothing$, tính trung bình và độ lệch chuẩn quần thể trên $\mathcal{V}$:
+\begin{equation}
+  \mu = \frac{1}{|\mathcal{V}|}\sum_{l \in \mathcal{V}} s_l^{(1)}, \qquad
+  \sigma = \sqrt{\frac{1}{|\mathcal{V}|}\sum_{l \in \mathcal{V}}\left(s_l^{(1)} - \mu\right)^2},
+  \label{eq:mu-sigma}
+\end{equation}
+và định nghĩa lịch giảm ngưỡng tuyến tính cùng tập thăng cấp theo tầng $t = 1, 2, \ldots$:
+\begin{equation}
+  \tau_t = \mu - (t - 1)\sigma, \qquad
+  AL_t = \left\{l \in \mathcal{R}_t : s_l^{(t)} \ge \tau_t\right\}.
+  \label{eq:peel-sets}
+\end{equation}
+Với mỗi $l \in AL_t$, huấn luyện bộ ước lượng cuối $f_l$ trên $(X^{(t)}, Y_{:,l})$, lưu cột $P_{:,l}^{\mathrm{OOF},(t)}$, cập nhật $AL_{<t+1} = AL_{<t} \cup AL_t$, $\mathcal{R}_{t+1} = \mathcal{R}_t \setminus AL_t$, và mở rộng đặc trưng tâm $0$ cho tầng tiếp theo:
+\begin{equation}
+  X^{(t+1)} = \left[X,\; 2P_{:,AL_{<t+1}}^{\mathrm{OOF}} - 1\right] \in \mathbb{R}^{N \times (d + |AL_{<t+1}|)}.
+  \label{eq:context-feature}
+\end{equation}
+Phép biến đổi $2p - 1 \in [-1, 1]$ đồng bộ thang đo với đặc trưng $X$ đã qua MaxAbsScaler. Vòng bóc tách không cần giới hạn độ sâu cố định và tự dừng khi $\tau_t < 0{,}50$, $AL_t = \varnothing$, hoặc $|\mathcal{R}_t| \le 1$ (đảm bảo dừng sau tối đa $K-1$ bước). Với tập ngữ cảnh còn lại $CL = \mathcal{R}_{T+1}$, nếu dừng vì $AL_t = \varnothing$ (gồm cả $\mathcal{V} = \varnothing$), GSI-MLC-PA tái sử dụng ngay cột OOF vừa tính trên $X^{(T+1)}$ không chạy CV thừa; ngược lại chạy 1 lượt $V$-fold CV trên $X^{(T+1)}$ rồi huấn luyện $\{f_l\}_{l \in CL}$.
+
+\subsubsection{Hiệu chuẩn xác suất thống nhất theo từng nhãn}
+Ghép ma trận $P^{\mathrm{OOF}} \in [0,1]^{N \times K}$ đúng thứ tự nhãn gốc. Với từng nhãn $l \in \{1,\ldots,K\}$, tính logit đã cắt biên ($\varepsilon = 10^{-5}$) và trọng số Balanced-Root chuẩn hóa trung bình bằng $1$:
+\begin{equation}
+  z_{il} = \operatorname{logit}\!\left(\operatorname{clip}(P_{il}^{\mathrm{OOF}}, \varepsilon, 1-\varepsilon)\right),\quad
+  w_{il} = \begin{cases} \sqrt{N_{0l}/N_{1l}}, & Y_{il}=1,\\ 1, & Y_{il}=0,\end{cases}\quad
+  \bar{w}_{il} = \frac{w_{il}}{N^{-1}\sum_{j=1}^{N} w_{jl}}.
+  \label{eq:cal-weights}
+\end{equation}
+Đặt $s_{il} = \alpha_l z_{il} + \beta_l$, cặp $(\alpha_l, \beta_l)$ được tối ưu bằng L-BFGS-B trên hàm mất mát lồi:
+\begin{equation}
+  \mathcal{J}_l(\alpha_l, \beta_l) = \frac{1}{N}\sum_{i=1}^{N} \bar{w}_{il}\!\left[\log(1 + e^{s_{il}}) - Y_{il}s_{il}\right] + \frac{\lambda_\alpha}{2}(\alpha_l - 1)^2 + \frac{\lambda_\beta}{2}\beta_l^2,
+  \label{eq:cal-obj}
+\end{equation}
+với $\lambda_\alpha = 0{,}20$, $\lambda_\beta = 0{,}02$, $\alpha_l \in [0{,}05, 10]$ (bảo toàn đơn điệu tăng) và $\beta_l \in [-15, 15]$. Nếu $1 \le \min(N_{1l}, N_{0l}) < 3$ thì khóa $\alpha_l = 1$ và chỉ tối ưu $\beta_l$; nếu $\min(N_{1l}, N_{0l}) = 0$ thì trả hằng số lớp duy nhất. Áp dụng $\mathcal{C}_l$ cho $P_{il}^{\mathrm{OOF,cal}} = \mathcal{C}_l(P_{il}^{\mathrm{OOF}})$.
+
+\subsubsection{Ngưỡng điều chỉnh theo tiên nghiệm và rào chắn độ phủ OOF}
+Ước lượng tỷ lệ dương $\pi_l = N^{-1}\sum_{i=1}^N Y_{il}$ và cắt biên $\bar{\pi}_l = \operatorname{clip}(\pi_l, 10^{-6}, 1-10^{-6})$, từ đó tính ngưỡng khởi đầu dạng đóng:
+\begin{align}
+  r_{0l} &= \frac{c\,\bar{\pi}_l}{(1-c)(1-\bar{\pi}_l) + c\,\bar{\pi}_l}, &
+  r_{1l} &= \frac{(1-c)\,\bar{\pi}_l}{c(1-\bar{\pi}_l) + (1-c)\,\bar{\pi}_l}, \label{eq:raw-th}\\
+  t_{0l}^{(0)} &= \operatorname{clip}(\min(0{,}50, r_{0l}), 0{,}005, 0{,}49), &
+  t_{1l}^{(0)} &= \operatorname{clip}(\max(0{,}50, r_{1l}), 0{,}51, 0{,}995). \label{eq:init-th}
+\end{align}
+Khi $\pi_l = 0{,}5$, công thức \eqref{eq:raw-th} thu về $[c, 1-c]$. Đo độ phủ thực nghiệm trên cột OOF đã hiệu chuẩn:
+\begin{equation}
+  \widehat{\gamma}_l(t_0, t_1) = \frac{1}{N}\sum_{i=1}^{N} \Ind\!\left[P_{il}^{\mathrm{OOF,cal}} \le t_0 \;\lor\; P_{il}^{\mathrm{OOF,cal}} \ge t_1\right].
+  \label{eq:oof-cov}
+\end{equation}
+Nếu $\widehat{\gamma}_l < \gamma_{\min}$, rào chắn độ phủ co khoảng từ chối tối đa $G = 50$ bước với $\Delta_l = (t_{1l}^{(0)} - t_{0l}^{(0)})/(2G)$: $t_0 \leftarrow \min(0{,}5, t_0 + \Delta_l)$ và $t_1 \leftarrow \max(0{,}5, t_1 - \Delta_l)$ (nếu $t_0 \ge t_1$ thì đặt $m_l \pm 10^{-4}$ quanh trung điểm $m_l = (t_{0l}^{(0)} + t_{1l}^{(0)})/2$) cho tới khi đạt $\gamma_{\min}$ hoặc hết $G$ bước, lưu làm $(\tau_0(l), \tau_1(l))$. Trong thực nghiệm đặt $\gamma_{\min} = 0{,}70$ là mục tiêu trên OOF huấn luyện (không phải cận dưới đảm bảo trên tập kiểm thử). Quy trình học và dự đoán được tóm lược trong Thuật toán~\ref{alg:gsi-learning} và Thuật toán~\ref{alg:gsi-prediction}.
+
+\begin{algorithm}[htbp]
+\caption{Pha học của GSI-MLC-PA}
+\label{alg:gsi-learning}
+\setstretch{1.0}
+\footnotesize
+\begin{algorithmic}[1]
+\REQUIRE Đặc trưng đã chuẩn hóa $X \in \mathbb{R}^{N \times d}$; nhãn $Y \in \{0,1\}^{N \times K}$; chi phí $c$; mục tiêu độ phủ $\gamma_{\min}$; số fold $V = 5$.
+\ENSURE Phân hoạch $(AL_1,\ldots,AL_T,CL)$; bộ ước lượng $\{f_l\}_{l=1}^K$; bộ hiệu chuẩn $\{\mathcal{C}_l\}_{l=1}^K$; ngưỡng $\{(\tau_0(l),\tau_1(l))\}_{l=1}^K$.
+\STATE \textbf{Giai đoạn 1 (Bóc tách nhãn neo đa tầng):} $\mathcal{R}_1 \leftarrow L$, $AL_{\mathrm{acc}} \leftarrow \varnothing$, $X^{(1)} \leftarrow X$, $\mathcal{A} \leftarrow []$, $\texttt{reused\_oof} \leftarrow \texttt{None}$, $t \leftarrow 1$.
+\WHILE{$|\mathcal{R}_t| > 1$}
+  \STATE \textbf{nếu} $t > 1$ \textbf{thì} $\tau_t \leftarrow \mu - (t-1)\sigma$; \textbf{nếu} $\tau_t < 0{,}50$ \textbf{thì dừng}.
+  \FORALL{$l \in \mathcal{R}_t$}
+    \STATE Tính $P_{:,l}^{\mathrm{OOF},(t)}$ và $s_l^{(t)} \leftarrow \operatorname{SelF1}_l^{\mathrm{OOF},(t)}$ trên $X^{(t)}$ qua $V$-fold CV phân tầng với chi phí $c$.
+  \ENDFOR
+  \IF{$t = 1$}
+    \STATE $\mathcal{V} \leftarrow \{l \in L : s_l^{(1)} \ge 0{,}50\}$; \textbf{nếu} $\mathcal{V} = \varnothing$ \textbf{thì} $\texttt{reused\_oof} \leftarrow P^{\mathrm{OOF},(1)}$ và \textbf{dừng}.
+    \STATE $\mu \leftarrow \operatorname{mean}(\{s_l^{(1)} : l \in \mathcal{V}\})$, $\sigma \leftarrow \operatorname{std}(\{s_l^{(1)} : l \in \mathcal{V}\})$, $\tau_1 \leftarrow \mu$.
+  \ENDIF
+  \STATE $AL_t \leftarrow \{l \in \mathcal{R}_t : s_l^{(t)} \ge \tau_t\}$; \textbf{nếu} $AL_t = \varnothing$ \textbf{thì} $\texttt{reused\_oof} \leftarrow P^{\mathrm{OOF},(t)}$ và \textbf{dừng}.
+  \FORALL{$l \in AL_t$}
+    \STATE Huấn luyện $f_l$ trên $(X^{(t)}, Y_{:,l})$ và lưu $P_{:,l}^{\mathrm{OOF}} \leftarrow P_{:,l}^{\mathrm{OOF},(t)}$.
+  \ENDFOR
+  \STATE Thêm $AL_t$ vào $\mathcal{A}$; $AL_{\mathrm{acc}} \leftarrow AL_{\mathrm{acc}} \cup AL_t$, $\mathcal{R}_{t+1} \leftarrow \mathcal{R}_t \setminus AL_t$; \textbf{nếu} $\mathcal{R}_{t+1} = \varnothing$ \textbf{thì dừng}.
+  \STATE $X^{(t+1)} \leftarrow [X,\, 2P_{:,AL_{\mathrm{acc}}}^{\mathrm{OOF}} - 1]$; $t \leftarrow t + 1$.
+\ENDWHILE
+\STATE \textbf{Giai đoạn 2 (Nhãn ngữ cảnh):} $T \leftarrow |\mathcal{A}|$, $CL \leftarrow \mathcal{R}_{T+1}$, $X_{\mathrm{context}} \leftarrow X^{(T+1)}$.
+\FORALL{$l \in CL$}
+  \STATE \textbf{nếu} $\texttt{reused\_oof} \ne \texttt{None}$ \textbf{thì} $P_{:,l}^{\mathrm{OOF}} \leftarrow \texttt{reused\_oof}_{:,l}$ \textbf{ngược lại} tính $P_{:,l}^{\mathrm{OOF}}$ trên $X_{\mathrm{context}}$ qua $V$-fold CV.
+  \STATE Huấn luyện $f_l$ trên $(X_{\mathrm{context}}, Y_{:,l})$.
+\ENDFOR
+\STATE \textbf{Giai đoạn 3 \& 4 (Hiệu chuẩn và Ngưỡng):} Với $l = 1,\ldots,K$, huấn luyện $\mathcal{C}_l$ theo \eqref{eq:cal-obj}, tính $P_{:,l}^{\mathrm{OOF,cal}} \leftarrow \mathcal{C}_l(P_{:,l}^{\mathrm{OOF}})$, tính $(t_{0l}^{(0)}, t_{1l}^{(0)})$ theo \eqref{eq:raw-th}-\eqref{eq:init-th} và áp dụng rào chắn độ phủ ($\gamma_{\min}$) để thu $(\tau_0(l), \tau_1(l))$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Pha dự đoán của GSI-MLC-PA}
+\label{alg:gsi-prediction}
+\setstretch{1.0}
+\footnotesize
+\begin{algorithmic}[1]
+\REQUIRE Mẫu kiểm thử đã chuẩn hóa $x^* \in \mathbb{R}^d$; phân hoạch $(AL_1,\ldots,AL_T,CL)$; $\{f_l\}_{l=1}^K$; $\{\mathcal{C}_l\}_{l=1}^K$; $\{(\tau_0(l),\tau_1(l))\}_{l=1}^K$.
+\ENSURE Xác suất hiệu chuẩn $q^*$, dự đoán chọn lọc $\hat{y}^{\mathrm{sel}}$ và dự đoán đầy đủ $\hat{y}^{\mathrm{full}}$.
+\STATE Khởi tạo $x^{*(1)} \leftarrow x^*$, $p_{\mathrm{acc}}^* \leftarrow []$.
+\FOR{$t = 1,\ldots,T$}
+  \FORALL{$l \in AL_t$ \text{(song song)}}
+    \STATE $p_l^* \leftarrow f_l(x^{*(t)})$ và nối $p_l^*$ vào $p_{\mathrm{acc}}^*$.
+  \ENDFOR
+  \STATE \textbf{nếu} $t < T$ \textbf{hoặc} $CL \ne \varnothing$ \textbf{thì} $x^{*(t+1)} \leftarrow [x^*,\, 2p_{\mathrm{acc}}^* - 1]$.
+\ENDFOR
+\FORALL{$l \in CL$ \text{(song song)}}
+  \STATE $p_l^* \leftarrow f_l(x^{*(T+1)})$ \COMMENT{$x^{*(1)} = x^*$ nếu $T = 0$}
+\ENDFOR
+\FOR{$l = 1,\ldots,K$}
+  \STATE $q_l^* \leftarrow \mathcal{C}_l(p_l^*)$; tính $\hat{y}_l^{\mathrm{sel}}$ theo \eqref{eq:sel-decision} và $\hat{y}_l^{\mathrm{full}}$ theo \eqref{eq:full-decision}.
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Pha dự đoán}\label{subsec:scc-prediction}
+
+\subsubsection{Đánh giá xuôi các tầng nhãn neo và nhãn ngữ cảnh}
+Mẫu kiểm thử được chuẩn hóa bằng MaxAbsScaler của outer train để thu $x^* \in \mathbb{R}^d$, sau đó suy luận qua $T+1$ làn song song:
+\begin{enumerate}
+  \item \textbf{Dự đoán tầng neo:} Khởi tạo $x^{*(1)} = x^*$; với $t = 1,\ldots,T$, đánh giá song song $p_l^* = f_l(x^{*(t)})$ cho $l \in AL_t$ và cập nhật $x^{*(t+1)} = [x^*,\, 2p_{AL_{1:t}}^* - 1]$ theo đúng thứ tự cột lúc huấn luyện.
+  \item \textbf{Dự đoán nhãn ngữ cảnh:} Đánh giá song song $p_l^* = f_l(x_{\mathrm{context}}^*)$ cho $l \in CL$ trên $x_{\mathrm{context}}^* = [x^*,\, 2p_{AL}^* - 1]$ (hoặc $x^*$ nếu $T = 0$). Mỗi nhãn chỉ đánh giá đúng một lần nên độ phức tạp suy luận là tuyến tính $\mathcal{O}(K \cdot \mathcal{T}_{\mathrm{base}})$ cộng $K$ phép hiệu chuẩn và so ngưỡng vô hướng.
+  \item \textbf{Hiệu chuẩn xác suất:} Tính $q_l^* = \mathcal{C}_l(p_l^*)$ cho $l = 1,\ldots,K$ theo thứ tự nhãn gốc.
+\end{enumerate}
+
+\subsubsection{Đầu ra quyết định kép}
+GSI-MLC-PA hỗ trợ hai quy tắc quyết định trên xác suất đã hiệu chuẩn $q_l^*$:
+\begin{equation}
+  \hat{y}_l^{\mathrm{sel}} =
+  \begin{cases}
+    0, & q_l^* \le \tau_0(l),\\
+    1, & q_l^* \ge \tau_1(l),\\
+    \bot, & \tau_0(l) < q_l^* < \tau_1(l),
+  \end{cases}
+  \label{eq:sel-decision}
+\end{equation}
+(mã hóa $\bot$ bằng $-1$ trong đầu ra thực nghiệm), và dự đoán nhị phân đầy đủ với ngưỡng chung $0{,}5$:
+\begin{equation}
+  \hat{y}_l^{\mathrm{full}} = \Ind\!\left[q_l^* \ge 0{,}5\right], \qquad l = 1,\ldots,K.
+  \label{eq:full-decision}
+\end{equation}
+
+% ==================== SECTION 4: THỰC NGHIỆM (THEO REPORT.TEX) ====================
+\section{Thực nghiệm}\label{sec:experiments}
+
+\subsection{Thiết lập thực nghiệm}\label{subsec:exp-setting}
+
+\subsubsection{Tập dữ liệu chuẩn và đặc trưng mất cân bằng}
+Thực nghiệm sử dụng 10 bộ dữ liệu đa nhãn chuẩn thuộc miền âm thanh \cite{tsoumakas2010random}, ảnh cảnh \cite{zhang2014} và sinh học/y sinh \cite{madjarov2012extensive,bogatinovski2022}, với $N \in [207, 3106]$, $d \in [49, 1185]$ và $K \in [4, 27]$ (Bảng~\ref{tab:datasets}). Đặt $n_l = \sum_{i=1}^N y_{il} > 0$, ta báo cáo $\mathrm{LCard} = N^{-1}\sum_{l=1}^K n_l$, $\mathrm{LDens} = \bar{\pi} = \mathrm{LCard}/K$, và tỷ số mất cân bằng trung bình \cite{charte2015}:
+\begin{equation}
+  \mathrm{IRLbl}_l = \frac{\max_{1 \le k \le K} n_k}{n_l}, \qquad
+  \mathrm{MeanIR} = \frac{1}{K}\sum_{l=1}^{K}\mathrm{IRLbl}_l.
+  \label{eq:meanir}
+\end{equation}
+Để đảm bảo tính tái lập: trên \texttt{genbase}, cột định danh \texttt{protein} bị loại bỏ ($d = 1185$); bốn bộ PseAAC được gộp tệp train/test gốc trước khi chia outer CV; các dòng trùng lặp chính xác được giữ nguyên (\texttt{scene}: 7, \texttt{genbase}: 455 sau khi bỏ định danh, \texttt{viruspseaac}: 1); và \texttt{music} cùng \texttt{emotions} là hai biến thể âm thanh liên quan.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Bộ dữ liệu} & $N$ & $d$ & $K$ & \textbf{LCard} & \textbf{LDens} & \textbf{MeanIR} \\
+\midrule
+\texttt{emotions}        & 593  & 72   & 6  & 1,8685 & 0,3114 & 1,4781 \\
+\texttt{scene}           & 2407 & 294  & 6  & 1,0740 & 0,1790 & 1,2538 \\
+\texttt{yeast}           & 2417 & 103  & 14 & 4,2371 & 0,3026 & 7,1968 \\
+\texttt{chd49}           & 555  & 49   & 6  & 2,5802 & 0,4300 & 5,7659 \\
+\texttt{music}           & 592  & 71   & 6  & 1,8699 & 0,3117 & 1,4796 \\
+\texttt{gpositivepseaac} & 519  & 440  & 4  & 1,0077 & 0,2519 & 3,8605 \\
+\texttt{genbase}         & 662  & 1185 & 27 & 1,2523 & 0,0464 & 37,3146 \\
+\texttt{viruspseaac}     & 207  & 440  & 6  & 1,2174 & 0,2029 & 4,0412 \\
+\texttt{plantpseaac}     & 978  & 440  & 12 & 1,0787 & 0,0899 & 6,6904 \\
+\texttt{humanpseaac}     & 3106 & 440  & 14 & 1,1851 & 0,0847 & 15,2893 \\
+\bottomrule
+\end{tabular}
+\caption{Đặc trưng của 10 bộ dữ liệu đa nhãn chuẩn.}
+\label{tab:datasets}
+\end{table}
+
+\subsubsection{Độ đo đánh giá cho phân lớp đầy đủ và chọn lọc}
+Với dự đoán đầy đủ $\hat{y}^{c} \in \{0,1\}^{N^* \times K}$ và chọn lọc $\hat{y}^{s} \in \{0,1,\bot\}^{N^* \times K}$, đặt chỉ báo quyết định $a_{il} = \Ind[\hat{y}_{il}^{s} \ne \bot]$, $v_{il}^{c} = 1$, $v_{il}^{s} = a_{il}$. Cho $r \in \{c, s\}$, tính các số đếm nhầm lẫn $\mathrm{TP}_l^r = \sum_{i} v_{il}^r \Ind[y_{il}=1, \hat{y}_{il}^r=1]$, $\mathrm{FP}_l^r = \sum_{i} v_{il}^r \Ind[y_{il}=0, \hat{y}_{il}^r=1]$, $\mathrm{FN}_l^r = \sum_{i} v_{il}^r \Ind[y_{il}=1, \hat{y}_{il}^r=0]$ và $F_{1,l}^r = 2\mathrm{TP}_l^r / (2\mathrm{TP}_l^r + \mathrm{FP}_l^r + \mathrm{FN}_l^r)$ (đặt bằng $0$ nếu mẫu số bằng $0$):
+\begin{equation}
+  F_{\mathrm{macro}}^r = \frac{1}{K}\sum_{l=1}^{K} F_{1,l}^r, \qquad
+  F_{\mathrm{micro}}^r = \frac{2\sum_{l=1}^{K} \mathrm{TP}_l^r}{2\sum_{l=1}^{K} \mathrm{TP}_l^r + \sum_{l=1}^{K} \mathrm{FP}_l^r + \sum_{l=1}^{K} \mathrm{FN}_l^r}.
+  \label{eq:eval-f1}
+\end{equation}
+Ngoài Subset Accuracy ($N^{*-1}\sum_i \Ind[\hat{y}_{i,:}^{c} = y_{i,:}]$) cho chế độ đầy đủ, ta đánh giá Complete Hamming Loss ($HL^c$), Selective Hamming Loss ($HL^s$), Độ phủ ($\Cov$), Tỷ lệ từ chối ($\Rej = 1-\Cov$) và Mất mát tổng quát ($GL_c$) \cite{nguyen2020,nguyen2021multilabel}:
+\begin{align}
+  HL^c &= \frac{1}{N^*K}\sum_{i,l}\Ind[\hat{y}_{il}^{c} \ne y_{il}], &
+  HL^s &= \frac{\sum_{i,l} a_{il}\Ind[\hat{y}_{il}^{s} \ne y_{il}]}{\sum_{i,l} a_{il}}, \\
+  \Cov &= \frac{1}{N^*K}\sum_{i,l} a_{il}, &
+  GL_c &= \Cov \cdot HL^s + c(1 - \Cov).
+  \label{eq:eval-gl}
+\end{align}
+Trong từng bộ dữ liệu, độ đo được tính trung bình và độ lệch chuẩn mẫu ($\mathrm{ddof}=1$) trên 5 outer folds; trung bình liên tập gán trọng số bằng nhau cho cả 10 tập.
+
+\subsubsection{Các phương pháp so sánh và bộ phân loại nền}
+Chúng em so sánh GSI-MLC-PA với ba phương pháp: BR \cite{zhang2018binary}, CC theo thứ tự tự nhiên $[0,\ldots,K-1]$ với suy luận tham lam \cite{read2011classifier,read2021classifier}, và MLC-PA áp dụng quy tắc Chow đối xứng $[c, 1-c]$ trên xác suất biên BR \cite{nguyen2020,nguyen2021multilabel}. Cả bốn phương pháp dùng chung cấu hình ba bộ phân loại nền tại Bảng~\ref{tab:base-learners}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Bộ phân loại nền} & \textbf{Cấu hình dùng chung} \\
+\midrule
+LR & \texttt{LogisticRegression} phạt $L_2$, $C=1$, bộ giải \texttt{liblinear}, tối đa 1000 vòng lặp, sai số $10^{-3}$. \\
+Linear SVM (Platt) & \texttt{LinearSVC} với $C=1$, \texttt{dual="auto"}, squared hinge loss, tối đa 5000 vòng lặp, sai số $10^{-3}$; hiệu chuẩn sigmoid Platt qua \texttt{CalibratedClassifierCV} (3-fold nội bộ, \texttt{ensemble=False}, fallback tiên nghiệm Laplace khi lớp thiểu số $<2$). \\
+MLP (PyTorch) & Mạng nhị phân 1 tầng ẩn 64 nút, ReLU; AdamW ($\mathrm{lr}=10^{-3}$, weight decay $10^{-3}$), 30 epoch; \texttt{BCEWithLogitsLoss} với \texttt{pos\_weight} kẹp $[1{,}0, 10{,}0]$; hiệu chuẩn Platt nội bộ (fallback Laplace khi lớp thiểu số $<2$). \\
+\bottomrule
+\end{tabularx}
+\caption{Các bộ phân loại nền và cấu hình chi tiết.}
+\label{tab:base-learners}
+\end{table}
+
+\subsubsection{Giao thức thực nghiệm và thiết lập tham số}
+Đánh giá toàn bộ 4 mô hình trên 10 dữ liệu $\times$ 3 bộ phân loại nền $\times$ 5 outer folds (600 mô hình) bằng kiểm định chéo phân tầng đa nhãn 5 fold có xáo trộn \cite{sechidis2011} (seed chia tập 42; seed mô hình $42 + \text{fold} - 1$), fit \texttt{MaxAbsScaler} riêng trên từng outer train fold. GSI-MLC-PA không cần tinh chỉnh ngưỡng neo riêng từng dữ liệu và chỉ dùng hai siêu tham số bài toán: $c = 0{,}30$ (áp dụng chung cho cả hai phương pháp từ chối \cite{nguyen2021multilabel}) và $\gamma_{\min} = 0{,}70$ ($G = 50$ bước). OOF nội bộ dùng 5-fold CV; hiệu chuẩn cố định $\lambda_\alpha = 0{,}20, \lambda_\beta = 0{,}02$; PyTorch chạy tất định (1 luồng Torch/BLAS, tắt TF32).
+
+\subsection{Kết quả}\label{subsec:results}
+
+\subsubsection{Tính thưa cấu trúc và phân bố phân hoạch đa tầng}
+Bảng~\ref{tab:partition} và Hình~\ref{fig:partition-layers} trình bày độ sâu tầng neo $T$, kích thước và tỷ lệ $AL/CL$ trên 10 bộ dữ liệu qua 5 fold với Logistic Regression.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Bộ dữ liệu} & $K$ & \textbf{Độ sâu} $T$ & $|AL|$ & $|CL|$ & $AL$ \textbf{(\%)} & $CL$ \textbf{(\%)} & \textbf{Phân rã tầng TB \& Nhãn $AL_1$ ổn định} \\
+\midrule
+\texttt{emotions}        & 6  & $2{,}4\pm0{,}5$ & $4{,}8\pm0{,}4$  & $1{,}2\pm0{,}4$  & 80,0\% & 20,0\%  & $L_1{:}3{,}0,\;L_2{:}1{,}4,\;L_3{:}0{,}4$; $AL_1\supseteq\{2,3,5\}$ mọi fold \\
+\texttt{scene}           & 6  & $2{,}2\pm0{,}4$ & $5{,}0\pm0{,}0$  & $1{,}0\pm0{,}0$  & 83,3\% & 16,7\%  & $L_1{:}3{,}4,\;L_2{:}1{,}4,\;L_3{:}0{,}2$; $AL_1\supseteq\{1,2,3\}$ mọi fold \\
+\texttt{music}           & 6  & $2{,}4\pm0{,}5$ & $4{,}8\pm0{,}4$  & $1{,}2\pm0{,}4$  & 80,0\% & 20,0\%  & $L_1{:}2{,}8,\;L_2{:}1{,}6,\;L_3{:}0{,}4$; $AL_1\supseteq\{2,3\}$ mọi fold \\
+\texttt{gpositivepseaac} & 4  & $1{,}0\pm0{,}0$ & $1{,}6\pm0{,}5$  & $2{,}4\pm0{,}5$  & 40,0\% & 60,0\%  & $L_1{:}1{,}6$; $AL_1\supseteq\{2\}$ mọi fold \\
+\texttt{genbase}         & 27 & $3{,}2\pm1{,}3$ & $18{,}0\pm1{,}4$ & $9{,}0\pm1{,}4$  & 66,7\% & 33,3\%  & $L_1{:}14{,}8,\;L_2{:}1{,}6,\;L_{3+}{:}1{,}6$; 12 nhãn cốt lõi ở $AL_1$ \\
+\midrule
+\texttt{chd49}           & 6  & $1{,}2\pm0{,}4$ & $2{,}2\pm0{,}4$  & $3{,}8\pm0{,}4$  & 36,7\% & 63,3\%  & $L_1{:}2{,}0,\;L_2{:}0{,}2$; $AL_1\supseteq\{0,5\}$ mọi fold \\
+\texttt{yeast}           & 14 & $2{,}0\pm0{,}0$ & $5{,}2\pm0{,}4$  & $8{,}8\pm0{,}4$  & 37,1\% & 62,9\%  & $L_1{:}2{,}8,\;L_2{:}2{,}4$; $AL_1\supseteq\{11,12\}$ mọi fold \\
+\texttt{viruspseaac}     & 6  & $1{,}4\pm0{,}5$ & $1{,}4\pm0{,}5$  & $4{,}6\pm0{,}5$  & 23,3\% & 76,7\%  & $L_1{:}1{,}0,\;L_2{:}0{,}4$; $AL_1=\{0\}$ mọi fold \\
+\texttt{plantpseaac}     & 12 & $0{,}0\pm0{,}0$ & $0{,}0\pm0{,}0$  & $12{,}0\pm0{,}0$ & 0,0\%  & 100,0\% & $\varnothing$ (dương thưa, $\bar{\pi}=0{,}0899$; không nhãn $\ge 0{,}50$) \\
+\texttt{humanpseaac}     & 14 & $0{,}0\pm0{,}0$ & $0{,}0\pm0{,}0$  & $14{,}0\pm0{,}0$ & 0,0\%  & 100,0\% & $\varnothing$ (lệch nặng, $\bar{\pi}=0{,}0847$, MeanIR $=15{,}29$) \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Thống kê độ sâu tầng neo $T$, kích thước tầng và tỷ lệ $AL/CL$ trên 10 bộ dữ liệu (trung bình 5 fold với Logistic Regression).}
+\label{tab:partition}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{figures/fig_partition_layers.png}
+\caption{Phân bố các tầng nhãn neo ($AL_1, AL_2, AL_{3+}$) và nhãn ngữ cảnh ($CL$) trên 10 bộ dữ liệu (Logistic Regression).}
+\label{fig:partition-layers}
+\end{figure}
+
+Kết quả cho thấy ba phát hiện cấu trúc: (1) \textbf{Độ sâu phân tầng tự thích nghi:} không cần $T_{\max}$ hay ngưỡng cố định, $T$ tự thích nghi từ cấu trúc nông (\texttt{gpositivepseaac}: 1,0; \texttt{chd49}: 1,2; \texttt{viruspseaac}: 1,4), 2-3 tầng (\texttt{yeast}: 2,0; \texttt{scene}: 2,2; \texttt{emotions}/\texttt{music}: 2,4) tới đa tầng sâu hơn trên \texttt{genbase} ($T=3{,}2$), đạt trung bình $T = 1{,}55$ qua toàn bộ 150 lượt huấn luyện GSI-MLC-PA; (2) \textbf{Mở khóa ngữ cảnh qua các tầng:} trên \texttt{yeast}, các nhãn neo gốc $\{11,12\}$ ở $AL_1$ hỗ trợ các nhãn trung gian tiến vào $AL_2$ (tăng tỷ lệ neo lên 37,1\% và giữ 8,8 nhãn khó nhất ở $CL$); (3) \textbf{Dự phòng an toàn dưới mất cân bằng nặng:} trên \texttt{plantpseaac} và \texttt{humanpseaac}, không nhãn nào đạt sàn $0{,}50$ nên thuật toán tự dừng ở $T=0$, gán 100\% nhãn về $CL$ và tái sử dụng OOF Vòng 1, tránh lan truyền nhiễu.
+
+\subsubsection{Hiệu năng và độ phủ theo nhóm nhãn}
+Bảng~\ref{tab:main-results} phân rã Selective Macro-$F_1$, đóng góp tuyệt đối, tỷ trọng đóng góp, khoảng cách $\Delta(CL-AL)$ và độ phủ của $AL$ và $CL$ (Logistic Regression). Nhóm nhãn neo $AL$ duy trì Selective Macro-$F_1$ cao trên mọi miền (0,9389 ở \texttt{genbase}, 0,9240 ở \texttt{viruspseaac}, 0,8298 ở \texttt{scene}, 0,7544 ở \texttt{yeast}), cung cấp ngữ cảnh mềm tin cậy cho nhóm khó $CL$ (với $\Delta(CL-AL)$ từ $-0{,}1451$ tới $-0{,}6562$). Hai nhóm giữ độ phủ tương đương (74,4\% vs. 71,0\% ở \texttt{emotions}; 65,7\% vs. 68,1\% ở \texttt{yeast}), xác nhận mức tăng chọn lọc không đến từ việc từ chối thiên lệch một nhóm.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+\multirow{2}{*}{\textbf{Bộ dữ liệu}}
+& \multicolumn{3}{c}{\textbf{Selective Macro-}$F_1$}
+& \multicolumn{2}{c}{\textbf{Đóng góp tuyệt đối}}
+& \multicolumn{2}{c}{\textbf{Tỷ trọng đóng góp}}
+& \multirow{2}{*}{\shortstack{\textbf{Chênh lệch}\\$\Delta(CL-AL)$}}
+& \multicolumn{2}{c}{\textbf{Độ phủ (\%)}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){10-11}
+& $AL$ & $CL$ & \textbf{Tổng} & \textbf{ĐG} $AL$ & \textbf{ĐG} $CL$ & \textbf{TT} $AL$ & \textbf{TT} $CL$ & & \textbf{Cov} $AL$ & \textbf{Cov} $CL$ \\
+\midrule
+\texttt{emotions}        & 0,7875 & 0,6051 & 0,7529 & 0,6307 & 0,1222 & 83,8\% & 16,2\%  & $-0{,}1824$ & 74,4\% & 71,0\% \\
+\texttt{scene}           & 0,8298 & 0,6847 & 0,8056 & 0,6915 & 0,1141 & 85,8\% & 14,2\%  & $-0{,}1451$ & 76,2\% & 70,7\% \\
+\texttt{music}           & 0,8039 & 0,5978 & 0,7660 & 0,6425 & 0,1235 & 83,9\% & 16,1\%  & $-0{,}2061$ & 73,6\% & 70,4\% \\
+\texttt{gpositivepseaac} & 0,8151 & 0,5832 & 0,6673 & 0,3229 & 0,3444 & 48,4\% & 51,6\%  & $-0{,}2319$ & 76,6\% & 72,2\% \\
+\texttt{genbase}         & 0,9389 & 0,2827 & 0,7202 & 0,6239 & 0,0963 & 86,6\% & 13,4\%  & $-0{,}6562$ & 97,3\% & 83,3\% \\
+\midrule
+\texttt{chd49}           & 0,7123 & 0,4480 & 0,5451 & 0,2595 & 0,2856 & 47,6\% & 52,4\%  & $-0{,}2643$ & 54,4\% & 68,2\% \\
+\texttt{yeast}           & 0,7544 & 0,3244 & 0,4843 & 0,2799 & 0,2044 & 57,8\% & 42,2\%  & $-0{,}4300$ & 65,7\% & 68,1\% \\
+\texttt{viruspseaac}     & 0,9240 & 0,4144 & 0,5244 & 0,2080 & 0,3164 & 39,7\% & 60,3\%  & $-0{,}5097$ & 90,1\% & 73,3\% \\
+\texttt{plantpseaac}     & -      & 0,2620 & 0,2620 & 0,0000 & 0,2620 & 0,0\%  & 100,0\% & -           & -      & 71,4\% \\
+\texttt{humanpseaac}     & -      & 0,2245 & 0,2245 & 0,0000 & 0,2245 & 0,0\%  & 100,0\% & -           & -      & 71,0\% \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Phân rã Selective Macro-$F_1$, đóng góp và độ phủ theo nhóm $AL/CL$ trên 10 bộ dữ liệu (GSI-MLC-PA với Logistic Regression).}
+\label{tab:main-results}
+\end{table}
+
+\subsubsection{So sánh hiệu năng qua các họ bộ phân loại nền}
+Bảng~\ref{tab:base-learners-res} và Hình~\ref{fig:base-learners} so sánh trung bình trên 10 dữ liệu của bốn phương pháp (BR, CC, MLC-PA, GSI-MLC-PA) qua LR, Linear SVM (Platt) và MLP.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+\textbf{Bộ phân loại nền} & \textbf{Mô hình} & \textbf{Sel. Macro-$F_1$} & \textbf{Độ phủ (\%)} & \textbf{Subset Acc.} & \textbf{Hamming ($\downarrow$)} & \textbf{Sel. HL ($\downarrow$)} & \textbf{Gen. Loss ($\downarrow$)} & \textbf{Sel. Micro-$F_1$} \\
+\midrule
+\multirow{4}{*}{Logistic Regression}
+ & BR & 0,4645 & 100,0\% & 0,3471 & \textbf{0,1520} & 0,1520 & 0,1520 & 0,5881 \\
+ & CC & 0,4806 & 100,0\% & \textbf{0,4132} & 0,1603 & 0,1603 & 0,1603 & 0,6105 \\
+ & MLC-PA & 0,4560 & 81,9\% & 0,3471 & \textbf{0,1520} & \textbf{0,1033} & \textbf{0,1334} & 0,6099 \\
+ & \textbf{GSI-MLC-PA} & \textbf{0,5752} & 73,8\% & 0,3686 & 0,1565 & 0,1414 & 0,1785 & \textbf{0,6868} \\
+\midrule
+\multirow{4}{*}{Linear SVM (Platt)}
+ & BR & 0,4044 & 100,0\% & 0,2940 & 0,1549 & 0,1549 & 0,1549 & 0,5122 \\
+ & CC & 0,4472 & 100,0\% & \textbf{0,3826} & 0,1635 & 0,1635 & 0,1635 & 0,5785 \\
+ & MLC-PA & 0,3796 & 78,1\% & 0,2940 & 0,1549 & \textbf{0,0946} & \textbf{0,1341} & 0,5382 \\
+ & \textbf{GSI-MLC-PA} & \textbf{0,5262} & 70,4\% & 0,3397 & \textbf{0,1546} & 0,1321 & 0,1754 & \textbf{0,6555} \\
+\midrule
+\multirow{4}{*}{MLP (PyTorch)}
+ & BR & 0,3877 & 100,0\% & 0,2615 & \textbf{0,1644} & 0,1644 & 0,1644 & 0,5255 \\
+ & CC & 0,4162 & 100,0\% & 0,3028 & 0,1646 & 0,1646 & 0,1646 & 0,5552 \\
+ & MLC-PA & 0,3686 & 80,4\% & 0,2615 & \textbf{0,1644} & \textbf{0,1108} & \textbf{0,1417} & 0,5370 \\
+ & \textbf{GSI-MLC-PA} & \textbf{0,5441} & 71,7\% & \textbf{0,3289} & 0,1659 & 0,1474 & 0,1857 & \textbf{0,6745} \\
+\bottomrule
+\end{tabular}%
+}
+\caption{So sánh hiệu năng trung bình trên 10 bộ dữ liệu qua 3 họ bộ phân loại nền.}
+\label{tab:base-learners-res}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig_base_learners_comparison.png}
+\caption{So sánh (a) Selective Macro-$F_1$ và (b) Selective Micro-$F_1$ trung bình trên 10 dữ liệu qua 3 họ bộ phân loại nền.}
+\label{fig:base-learners}
+\end{figure}
+
+So với BR, CC tăng Subset Accuracy và Macro-$F_1$ nhưng làm tăng Hamming Loss trên cả ba họ do lan truyền sai số. MLC-PA đạt Selective Hamming Loss (0,0946-0,1108) và Hamming Generalized Loss (0,1334-0,1417) thấp nhất, nhưng Selective Macro-$F_1$ tụt xuống dưới cả BR trên mọi họ vì ngưỡng đối xứng $[0{,}30, 0{,}70]$ triệt tiêu dự đoán dương trên nhãn thiểu số. Ngược lại, GSI-MLC-PA tăng vượt trội cả Selective Macro-$F_1$ lẫn Micro-$F_1$ trên cả ba họ (+9,46 điểm Macro-$F_1$ so với CC ở LR; +7,90 điểm và Hamming Loss thấp nhất 0,1546 ở SVM; +12,79 điểm và Subset Accuracy cao nhất 0,3289 ở MLP), đổi lại Hamming Generalized Loss cao hơn (0,1754-0,1857). Về thời gian thực đo trung bình mỗi outer fold, GSI-MLC-PA huấn luyện lâu hơn do OOF 5-fold nội bộ (1,32s LR, 5,34s SVM, 9,83s MLP so với 0,34s, 1,07s, 0,97s của CC), nhưng \textbf{dự đoán kiểm thử nhanh hơn CC trên cả ba họ} (13,0ms vs. 16,3ms ở LR; 28,6ms vs. 41,1ms ở SVM; 30,3ms vs. 48,4ms ở MLP).
+
+\subsubsection{So sánh chi tiết Macro-$F_1$ trên 30 cấu hình chuẩn}
+Bảng~\ref{tab:f1-results} trình bày đầy đủ Complete (C) và Selective (S) Macro-$F_1$ trên toàn bộ 30 cấu hình. Ở chế độ đầy đủ (C), GSI-MLC-PA đạt trung bình 0,4858, vượt BR (0,4188, +6,70 điểm) và CC (0,4480, +3,78 điểm). Khi bật từ chối từng phần (S), GSI-MLC-PA tăng lên 0,5485 (+6,27 điểm so với C), trong khi MLC-PA giảm từ 0,4188 xuống 0,4014 ($-1{,}74$ điểm). GSI-MLC-PA đạt Selective Macro-$F_1$ cao nhất ở \textbf{29/30 cấu hình} và Macro-$F_1$ tổng thể cao nhất ở \textbf{30/30 cấu hình} (với bước nhảy đặc biệt lớn trên \texttt{plantpseaac}, \texttt{humanpseaac} và \texttt{genbase} MLP).
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+\multirow{2}{*}{\textbf{Bộ dữ liệu}} & \multirow{2}{*}{\textbf{Bộ phân loại nền}}
+& \multirow{2}{*}{\textbf{BR}} & \multirow{2}{*}{\textbf{CC}}
+& \multicolumn{2}{c}{\textbf{MLC-PA}} & \multicolumn{2}{c}{\textbf{GSI-MLC-PA}} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+& & & & \textbf{C} & \textbf{S} & \textbf{C} & \textbf{S} \\
+\midrule
+\multirow{3}{*}{\texttt{emotions}}
+ & Logistic Regression & 0,5972 $\pm$ 0,015 & 0,5932 $\pm$ 0,022 & 0,5972 $\pm$ 0,015 & 0,6172 $\pm$ 0,025 & 0,6714 $\pm$ 0,017 & \textbf{0,7529} $\pm$ 0,027 \\
+ & Linear SVM (Platt)  & 0,5726 $\pm$ 0,018 & 0,5618 $\pm$ 0,020 & 0,5726 $\pm$ 0,018 & 0,5670 $\pm$ 0,048 & 0,6420 $\pm$ 0,015 & \textbf{0,7453} $\pm$ 0,030 \\
+ & MLP (PyTorch)       & 0,4745 $\pm$ 0,039 & 0,5068 $\pm$ 0,034 & 0,4745 $\pm$ 0,039 & 0,4737 $\pm$ 0,048 & 0,5923 $\pm$ 0,037 & \textbf{0,7018} $\pm$ 0,034 \\
+\midrule
+\multirow{3}{*}{\texttt{scene}}
+ & Logistic Regression & 0,6994 $\pm$ 0,023 & 0,7234 $\pm$ 0,021 & 0,6994 $\pm$ 0,023 & 0,7431 $\pm$ 0,019 & 0,7250 $\pm$ 0,017 & \textbf{0,8056} $\pm$ 0,016 \\
+ & Linear SVM (Platt)  & 0,5968 $\pm$ 0,006 & 0,6776 $\pm$ 0,018 & 0,5968 $\pm$ 0,006 & 0,5700 $\pm$ 0,010 & 0,7052 $\pm$ 0,024 & \textbf{0,7984} $\pm$ 0,025 \\
+ & MLP (PyTorch)       & 0,5632 $\pm$ 0,012 & 0,5862 $\pm$ 0,021 & 0,5632 $\pm$ 0,012 & 0,5444 $\pm$ 0,018 & 0,6471 $\pm$ 0,010 & \textbf{0,7410} $\pm$ 0,013 \\
+\midrule
+\multirow{3}{*}{\texttt{yeast}}
+ & Logistic Regression & 0,3748 $\pm$ 0,009 & 0,4017 $\pm$ 0,007 & 0,3748 $\pm$ 0,009 & 0,3585 $\pm$ 0,005 & 0,4219 $\pm$ 0,008 & \textbf{0,4843} $\pm$ 0,009 \\
+ & Linear SVM (Platt)  & 0,3260 $\pm$ 0,001 & 0,3829 $\pm$ 0,004 & 0,3260 $\pm$ 0,001 & 0,2924 $\pm$ 0,006 & 0,3678 $\pm$ 0,008 & \textbf{0,4275} $\pm$ 0,015 \\
+ & MLP (PyTorch)       & 0,3227 $\pm$ 0,011 & 0,3572 $\pm$ 0,007 & 0,3227 $\pm$ 0,011 & 0,3019 $\pm$ 0,015 & 0,3831 $\pm$ 0,014 & \textbf{0,4543} $\pm$ 0,017 \\
+\midrule
+\multirow{3}{*}{\texttt{plantpseaac}}
+ & Logistic Regression & 0,1410 $\pm$ 0,023 & 0,1715 $\pm$ 0,020 & 0,1410 $\pm$ 0,023 & 0,0975 $\pm$ 0,035 & 0,2033 $\pm$ 0,017 & \textbf{0,2620} $\pm$ 0,024 \\
+ & Linear SVM (Platt)  & 0,0557 $\pm$ 0,039 & 0,1261 $\pm$ 0,015 & 0,0557 $\pm$ 0,039 & 0,0149 $\pm$ 0,020 & 0,1150 $\pm$ 0,030 & \textbf{0,1807} $\pm$ 0,046 \\
+ & MLP (PyTorch)       & 0,1503 $\pm$ 0,034 & 0,1686 $\pm$ 0,026 & 0,1503 $\pm$ 0,034 & 0,1089 $\pm$ 0,016 & 0,2076 $\pm$ 0,013 & \textbf{0,2785} $\pm$ 0,021 \\
+\midrule
+\multirow{3}{*}{\texttt{humanpseaac}}
+ & Logistic Regression & 0,1124 $\pm$ 0,012 & 0,1397 $\pm$ 0,006 & 0,1124 $\pm$ 0,012 & 0,0869 $\pm$ 0,009 & 0,1711 $\pm$ 0,008 & \textbf{0,2245} $\pm$ 0,016 \\
+ & Linear SVM (Platt)  & 0,0138 $\pm$ 0,004 & 0,0790 $\pm$ 0,007 & 0,0138 $\pm$ 0,004 & 0,0014 $\pm$ 0,001 & 0,0646 $\pm$ 0,007 & \textbf{0,1231} $\pm$ 0,011 \\
+ & MLP (PyTorch)       & 0,0946 $\pm$ 0,006 & 0,1186 $\pm$ 0,006 & 0,0946 $\pm$ 0,006 & 0,0407 $\pm$ 0,007 & 0,1530 $\pm$ 0,006 & \textbf{0,2013} $\pm$ 0,006 \\
+\midrule
+\multirow{3}{*}{\texttt{chd49}}
+ & Logistic Regression & 0,5103 $\pm$ 0,034 & 0,5073 $\pm$ 0,009 & 0,5103 $\pm$ 0,034 & 0,5242 $\pm$ 0,016 & 0,5194 $\pm$ 0,034 & \textbf{0,5451} $\pm$ 0,032 \\
+ & Linear SVM (Platt)  & 0,3830 $\pm$ 0,036 & 0,4495 $\pm$ 0,054 & 0,3830 $\pm$ 0,036 & 0,3009 $\pm$ 0,025 & \textbf{0,4624} $\pm$ 0,025 & 0,4236 $\pm$ 0,077 \\
+ & MLP (PyTorch)       & 0,4864 $\pm$ 0,019 & 0,4928 $\pm$ 0,015 & 0,4864 $\pm$ 0,019 & 0,4655 $\pm$ 0,027 & 0,5126 $\pm$ 0,016 & \textbf{0,5402} $\pm$ 0,013 \\
+\midrule
+\multirow{3}{*}{\texttt{music}}
+ & Logistic Regression & 0,6067 $\pm$ 0,020 & 0,6031 $\pm$ 0,015 & 0,6067 $\pm$ 0,020 & 0,6375 $\pm$ 0,023 & 0,6783 $\pm$ 0,031 & \textbf{0,7660} $\pm$ 0,031 \\
+ & Linear SVM (Platt)  & 0,5664 $\pm$ 0,011 & 0,5668 $\pm$ 0,019 & 0,5664 $\pm$ 0,011 & 0,5955 $\pm$ 0,015 & 0,6539 $\pm$ 0,038 & \textbf{0,7536} $\pm$ 0,053 \\
+ & MLP (PyTorch)       & 0,5184 $\pm$ 0,050 & 0,5380 $\pm$ 0,027 & 0,5184 $\pm$ 0,050 & 0,4955 $\pm$ 0,040 & 0,5972 $\pm$ 0,029 & \textbf{0,6940} $\pm$ 0,035 \\
+\midrule
+\multirow{3}{*}{\texttt{gpositivepseaac}}
+ & Logistic Regression & 0,5535 $\pm$ 0,051 & 0,5791 $\pm$ 0,049 & 0,5535 $\pm$ 0,051 & 0,5370 $\pm$ 0,050 & 0,5922 $\pm$ 0,074 & \textbf{0,6673} $\pm$ 0,091 \\
+ & Linear SVM (Platt)  & 0,4748 $\pm$ 0,080 & 0,5283 $\pm$ 0,040 & 0,4748 $\pm$ 0,080 & 0,4640 $\pm$ 0,073 & 0,5333 $\pm$ 0,076 & \textbf{0,6324} $\pm$ 0,130 \\
+ & MLP (PyTorch)       & 0,5731 $\pm$ 0,024 & 0,5953 $\pm$ 0,063 & 0,5731 $\pm$ 0,024 & 0,5789 $\pm$ 0,048 & 0,6088 $\pm$ 0,062 & \textbf{0,6849} $\pm$ 0,067 \\
+\midrule
+\multirow{3}{*}{\texttt{genbase}}
+ & Logistic Regression & 0,6800 $\pm$ 0,020 & 0,7029 $\pm$ 0,040 & 0,6800 $\pm$ 0,020 & 0,6038 $\pm$ 0,033 & 0,7159 $\pm$ 0,017 & \textbf{0,7202} $\pm$ 0,016 \\
+ & Linear SVM (Platt)  & 0,7691 $\pm$ 0,026 & 0,7616 $\pm$ 0,017 & 0,7691 $\pm$ 0,026 & 0,7542 $\pm$ 0,022 & 0,7691 $\pm$ 0,026 & \textbf{0,7705} $\pm$ 0,028 \\
+ & MLP (PyTorch)       & 0,2999 $\pm$ 0,032 & 0,3777 $\pm$ 0,023 & 0,2999 $\pm$ 0,032 & 0,2583 $\pm$ 0,073 & 0,5829 $\pm$ 0,047 & \textbf{0,6254} $\pm$ 0,045 \\
+\midrule
+\multirow{3}{*}{\texttt{viruspseaac}}
+ & Logistic Regression & 0,3692 $\pm$ 0,025 & 0,3836 $\pm$ 0,039 & 0,3692 $\pm$ 0,025 & 0,3543 $\pm$ 0,043 & 0,4593 $\pm$ 0,039 & \textbf{0,5244} $\pm$ 0,068 \\
+ & Linear SVM (Platt)  & 0,2857 $\pm$ 0,010 & 0,3378 $\pm$ 0,045 & 0,2857 $\pm$ 0,010 & 0,2353 $\pm$ 0,073 & 0,3643 $\pm$ 0,042 & \textbf{0,4065} $\pm$ 0,049 \\
+ & MLP (PyTorch)       & 0,3937 $\pm$ 0,055 & 0,4208 $\pm$ 0,034 & 0,3937 $\pm$ 0,055 & 0,4179 $\pm$ 0,030 & 0,4547 $\pm$ 0,027 & \textbf{0,5191} $\pm$ 0,045 \\
+\midrule
+\multicolumn{2}{l}{\textbf{Trung bình toàn cục (30 cấu hình)}} & 0,4188 & 0,4480 & 0,4188 & 0,4014 & 0,4858 & \textbf{0,5485} \\
+\bottomrule
+\end{tabular}%
+}
+\caption{So sánh Complete (C) và Selective (S) Macro-$F_1$ (TB $\pm$ ĐLC qua 5 fold) trên 10 dữ liệu và 3 họ bộ phân loại nền.}
+\label{tab:f1-results}
+\end{table}
+
+\subsubsection{Phân tích độ phủ quyết định và độ tin cậy}
+Bảng~\ref{tab:coverage-detailed} và Hình~\ref{fig:f1-coverage} báo cáo độ phủ kiểm thử trên 30 cấu hình (BR và CC luôn đạt 100\%). GSI-MLC-PA đạt độ phủ trung bình toàn cục \textbf{72,0\%} (dao động từ 50,5\% ở \texttt{chd49} SVM tới 99,3\% ở \texttt{genbase} SVM), tập trung sát mục tiêu OOF $\gamma_{\min}=0{,}70$ và ổn định qua các họ bộ phân loại (73,8\% LR, 70,4\% SVM, 71,7\% MLP), ít biến động hơn MLC-PA (từ 44,5\% ở \texttt{chd49} SVM tới 92,2\%-94,5\% trên các tập protein mất cân bằng nặng). Ngoài ra, so với biến thể 1 tầng ngưỡng cố định $\tau = 0{,}75$ trên cùng các fold, cơ chế bóc tách đa tầng $\tau_t = \mu - (t-1)\sigma$ loại bỏ được một siêu tham số trong khi giữ nguyên hoặc cải thiện nhẹ mọi chỉ số trung bình 30 cấu hình (Selective Macro-$F_1$: 0,5485 vs. 0,5481; Complete Macro-$F_1$: 0,4858 vs. 0,4841; Selective Micro-$F_1$: 0,6722 vs. 0,6712; Độ phủ: 72,0\% vs. 71,8\%; Generalized Loss: 0,1799 vs. 0,1802).
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Bộ dữ liệu} & \textbf{Bộ phân loại nền} & \textbf{BR} & \textbf{CC} & \textbf{MLC-PA} & \textbf{GSI-MLC-PA} \\
+\midrule
+\multirow{3}{*}{\texttt{emotions}}
+ & Logistic Regression & 100,0\% & 100,0\% & 67,5\% & \textbf{73,5\%} \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & 67,1\% & \textbf{70,5\%} \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & 62,8\% & \textbf{68,7\%} \\
+\midrule
+\multirow{3}{*}{\texttt{scene}}
+ & Logistic Regression & 100,0\% & 100,0\% & \textbf{88,7\%} & 75,3\% \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & \textbf{86,4\%} & 73,4\% \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & \textbf{83,5\%} & 72,5\% \\
+\midrule
+\multirow{3}{*}{\texttt{yeast}}
+ & Logistic Regression & 100,0\% & 100,0\% & \textbf{75,6\%} & 67,2\% \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & \textbf{77,4\%} & 61,6\% \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & \textbf{73,6\%} & 61,9\% \\
+\midrule
+\multirow{3}{*}{\texttt{plantpseaac}}
+ & Logistic Regression & 100,0\% & 100,0\% & \textbf{93,0\%} & 71,4\% \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & \textbf{94,5\%} & 66,2\% \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & \textbf{93,5\%} & 70,3\% \\
+\midrule
+\multirow{3}{*}{\texttt{humanpseaac}}
+ & Logistic Regression & 100,0\% & 100,0\% & \textbf{92,2\%} & 71,0\% \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & \textbf{93,7\%} & 66,8\% \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & \textbf{92,2\%} & 71,9\% \\
+\midrule
+\multirow{3}{*}{\texttt{chd49}}
+ & Logistic Regression & 100,0\% & 100,0\% & 63,0\% & \textbf{63,2\%} \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & 44,5\% & \textbf{50,5\%} \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & \textbf{62,3\%} & 62,2\% \\
+\midrule
+\multirow{3}{*}{\texttt{music}}
+ & Logistic Regression & 100,0\% & 100,0\% & 68,9\% & \textbf{72,9\%} \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & 66,5\% & \textbf{70,1\%} \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & 65,1\% & \textbf{70,7\%} \\
+\midrule
+\multirow{3}{*}{\texttt{gpositivepseaac}}
+ & Logistic Regression & 100,0\% & 100,0\% & \textbf{85,8\%} & 73,9\% \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & \textbf{81,0\%} & 71,2\% \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & \textbf{87,2\%} & 72,6\% \\
+\midrule
+\multirow{3}{*}{\texttt{genbase}}
+ & Logistic Regression & 100,0\% & 100,0\% & \textbf{99,7\%} & 92,6\% \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & \textbf{100,0\%} & 99,3\% \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & \textbf{97,3\%} & 91,1\% \\
+\midrule
+\multirow{3}{*}{\texttt{viruspseaac}}
+ & Logistic Regression & 100,0\% & 100,0\% & \textbf{84,3\%} & 76,7\% \\
+ & Linear SVM (Platt)  & 100,0\% & 100,0\% & 70,2\% & \textbf{74,0\%} \\
+ & MLP (PyTorch)       & 100,0\% & 100,0\% & \textbf{87,0\%} & 75,5\% \\
+\midrule
+\multicolumn{2}{l}{\textbf{Trung bình toàn cục (30 cấu hình)}} & 100,0\% & 100,0\% & \textbf{80,1\%} & 72,0\% \\
+\bottomrule
+\end{tabular}
+\caption{Độ phủ quyết định (\%) chi tiết qua 10 bộ dữ liệu và 3 họ bộ phân loại nền.}
+\label{tab:coverage-detailed}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig_dataset_f1_coverage.png}
+\caption{So sánh theo từng bộ dữ liệu (TB 3 bộ phân loại nền): (a) Selective Macro-$F_1$; (b) Độ ổn định độ phủ quanh $\gamma_{\min}=70\%$.}
+\label{fig:f1-coverage}
+\end{figure}
+
+% ==================== SECTION 5: KẾT LUẬN (THEO REPORT.TEX) ====================
+\section{Kết luận}\label{sec:conclusion}
+
+Báo cáo đã trình bày phương pháp chuỗi phân loại thưa dựa trên đồ thị thứ tự bộ phận trong khung \textbf{GSI-MLC-PA}, kết nối ưu điểm của Chuỗi phân loại dày đặc (CC) và Độc lập nhị phân (BR). Về cấu trúc, GSI-MLC-PA thay DAG đầy đủ của CC bằng kiến trúc phân tầng nhãn neo thưa chỉ điều khiển bởi hai siêu tham số bài toán ($c$ và $\gamma_{\min}$). Quy trình bóc tách CV phân tầng theo lịch ngưỡng tuyến tính $\tau_t = \mu - (t-1)\sigma$ phía trên sàn hòa vốn $F_1 = 0{,}50$ tự động phân hoạch nhãn thành $(AL_1,\ldots,AL_T)$ và $CL$ mà không cần đặt ngưỡng cứng hay $T_{\max}$. Truyền xác suất liên tục chuẩn hóa tâm $0$ giảm phụ thuộc quyết định nhị phân trung gian, còn hiệu chuẩn Balanced-Root Platt kết hợp ngưỡng điều chỉnh tiên nghiệm và rào chắn độ phủ OOF giải quyết trực tiếp sai lệch hiệu chuẩn và mất cân bằng lớp.
+
+Thực nghiệm trên 10 bộ dữ liệu chuẩn và 3 họ bộ phân loại nền khẳng định ba kết quả trọng tâm: (1) \textbf{Tính thưa phân tầng tự thích nghi} với độ sâu trung bình $T=1{,}55$ qua 150 lượt học và dự phòng an toàn $T=0$ trên dữ liệu lệch nặng; (2) \textbf{Cải thiện dự đoán nhất quán} khi nâng Complete Macro-$F_1$ lên 0,4858 (so với 0,4480 của CC và 0,4188 của BR) và Selective Macro-$F_1$ lên 0,5485 (vượt MLC-PA +14,71 điểm, dẫn đầu 29/30 cấu hình chọn lọc và 30/30 cấu hình tổng thể); và (3) \textbf{Độ phủ kiểm soát tốt cùng độ phức tạp suy luận tuyến tính} $\mathcal{O}(K \cdot \mathcal{T}_{\mathrm{base}})$ với độ phủ trung bình 72,0\% và tốc độ dự đoán nhanh hơn CC trên cả ba họ bộ phân loại.
+
+Một số hạn chế cần lưu ý gồm: Generalized Loss theo Hamming của GSI-MLC-PA cao hơn MLC-PA (0,1799 vs. 0,1364) do ưu tiên $F_1$ lớp dương thiểu số; rào chắn độ phủ khớp trên OOF huấn luyện nên chưa cung cấp cận dưới chặt trên tập kiểm thử; và đánh giá hiện dừng ở $K \in [4, 27]$ theo kiểm định chéo mô tả, cần bổ sung nghiên cứu loại bỏ thành phần (ablation), quét độ nhạy $(c, \gamma_{\min})$ và kiểm định thống kê ghép cặp. Các hướng nghiên cứu tiếp theo gồm mở rộng quy mô lên không gian nhãn lớn ($K \gg 27$), chọn nhãn neo động theo từng mẫu và mở rộng suy luận chọn lọc sang các độ đo không phân rã như Ranking Loss và Macro-Jaccard.
+
+% ==================== TÀI LIỆU THAM KHẢO ====================
+\newpage
+\phantomsection
+\addcontentsline{toc}{section}{TÀI LIỆU THAM KHẢO}
+{\small\setstretch{1.0}
+\bibliographystyle{ieeetr}
+\bibliography{../cas-refs}
+}
+
+\end{document}
